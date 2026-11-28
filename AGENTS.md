@@ -49,7 +49,7 @@ The project uses [Task](https://taskfile.dev/) for workflow automation. A `Makef
 
 ### Prerequisites
 
-- Go 1.25+
+- Go 1.26+
 - `golangci-lint`
 - `go-consistent` (`go install github.com/quasilyte/go-consistent@latest`)
 - `gotestsum` (optional, for formatted output)
