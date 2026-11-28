@@ -436,9 +436,9 @@ task test:integration
 There are three tests:
 
 - **`TestIntegrationKafka`** — publishes and consumes through a Redpanda (Kafka)
-  container, with MinIO as the blob store. Requires Docker.
+  container, with an in-process S3 server ([gofakes3](https://github.com/johannesboyne/gofakes3)) as the blob store. Requires Docker.
 - **`TestIntegrationRabbitMQ`** — publishes and consumes through a RabbitMQ
-  container, with MinIO as the blob store. Requires Docker.
+  container, with an in-process S3 server ([gofakes3](https://github.com/johannesboyne/gofakes3)) as the blob store. Requires Docker.
 - **`TestIntegrationExternal`** — runs against real backends you provide via
   environment variables. **Skipped unless `CLAIMCHECK_IT_PUBSUB_URL` is set.**
 

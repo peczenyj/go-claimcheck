@@ -5,9 +5,10 @@
 // There are three tests:
 //
 //   - TestIntegrationKafka     — Kafka (Redpanda) for both publish and consume,
-//     MinIO for blob storage. Always runs (requires Docker).
-//   - TestIntegrationRabbitMQ  — RabbitMQ for both publish and consume, MinIO
-//     for blob storage. Always runs (requires Docker).
+//     an in-process gofakes3 S3 server for blob storage. Always runs
+//     (requires Docker for the broker).
+//   - TestIntegrationRabbitMQ  — RabbitMQ for both publish and consume, an
+//     in-process gofakes3 S3 server for blob storage. Always runs (requires Docker).
 //   - TestIntegrationExternal  — uses real backends provided via environment
 //     variables. Skipped unless CLAIMCHECK_IT_PUBSUB_URL is set.
 //
@@ -31,6 +32,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"strconv"
@@ -42,11 +44,12 @@ import (
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/johannesboyne/gofakes3"
+	"github.com/johannesboyne/gofakes3/backend/s3mem"
 	amqp091 "github.com/rabbitmq/amqp091-go"
 	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/log"
-	"github.com/testcontainers/testcontainers-go/modules/minio"
 	"github.com/testcontainers/testcontainers-go/modules/rabbitmq"
 	"github.com/testcontainers/testcontainers-go/modules/redpanda"
 	"gocloud.dev/blob"
@@ -70,17 +73,17 @@ const (
 )
 
 // TestIntegrationKafka round-trips messages through a Redpanda (Kafka) container
-// with MinIO as the blob store.
+// with an in-process S3 server (gofakes3) as the blob store.
 func TestIntegrationKafka(t *testing.T) {
-	blobURL := startMinIO(t)
+	blobURL := startS3(t)
 	topicURL, subURL := startRedpanda(t)
 	runRoundTrip(t, topicURL, subURL, blobURL, defaultMessageCount)
 }
 
 // TestIntegrationRabbitMQ round-trips messages through a RabbitMQ container with
-// MinIO as the blob store.
+// an in-process S3 server (gofakes3) as the blob store.
 func TestIntegrationRabbitMQ(t *testing.T) {
-	blobURL := startMinIO(t)
+	blobURL := startS3(t)
 	topicURL, subURL := startRabbitMQ(t)
 	runRoundTrip(t, topicURL, subURL, blobURL, defaultMessageCount)
 }
@@ -281,32 +284,34 @@ func declareRabbitTopology(t *testing.T, amqpURL string) {
 	require.NoError(t, ch.QueueBind(resourceName, "", resourceName, false, nil))
 }
 
-// startMinIO boots a MinIO container, sets AWS_* env vars, creates the bucket,
-// and returns an s3:// URL pointing at it (path-style, plaintext HTTP).
-func startMinIO(t *testing.T) string {
+// startS3 serves an in-memory gofakes3 S3 server over HTTP, sets AWS_* env
+// vars, creates the bucket, and returns an s3:// URL pointing at it
+// (path-style, plaintext HTTP). The real AWS SDK and gocloud s3blob driver
+// talk to it over the wire, so request signing and endpoint wiring are still
+// exercised without a container.
+func startS3(t *testing.T) string {
 	t.Helper()
-	ctx := context.Background()
 
-	c, err := minio.Run(ctx,
-		"minio/minio:RELEASE.2024-12-18T13-15-44Z",
-		testcontainers.WithLogger(log.TestLogger(t)),
+	const (
+		accessKey = "claimcheck"
+		secretKey = "claimcheck-secret"
 	)
-	testcontainers.CleanupContainer(t, c)
-	require.NoError(t, err)
 
-	endpoint, err := c.ConnectionString(ctx)
-	require.NoError(t, err)
+	srv := httptest.NewServer(gofakes3.New(s3mem.New()).Server())
+	t.Cleanup(srv.Close)
 
-	t.Setenv("AWS_ACCESS_KEY_ID", c.Username)
-	t.Setenv("AWS_SECRET_ACCESS_KEY", c.Password)
+	endpoint := srv.Listener.Addr().String()
+
+	t.Setenv("AWS_ACCESS_KEY_ID", accessKey)
+	t.Setenv("AWS_SECRET_ACCESS_KEY", secretKey)
 	t.Setenv("AWS_REGION", "us-east-1")
 
-	createS3Bucket(t, endpoint, c.Username, c.Password)
+	createS3Bucket(t, endpoint, accessKey, secretKey)
 
 	// The gocloud s3blob opener uses the "endpoint" value verbatim as the AWS
 	// SDK endpoint URL, so it must carry an explicit scheme; without one the SDK
-	// treats "localhost" as the scheme and drops the host. The value is
-	// URL-encoded so the "http://" survives query-string parsing.
+	// treats the host as the scheme and drops it. The value is URL-encoded so
+	// the "http://" survives query-string parsing.
 	return fmt.Sprintf(
 		"s3://%s?region=us-east-1&endpoint=%s&disable_https=true&use_path_style=true",
 		resourceName, url.QueryEscape("http://"+endpoint),
