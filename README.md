@@ -1,15 +1,19 @@
 # go-claimcheck
 
 [![tag](https://img.shields.io/github/tag/peczenyj/go-claimcheck.svg)](https://github.com/peczenyj/go-claimcheck/releases)
-![Go Version](https://img.shields.io/badge/Go-%3E%3D%201.25-%23007d9c)
+![Go Version](https://img.shields.io/badge/Go-%3E%3D%201.26-%23007d9c)
 [![GoDoc](https://pkg.go.dev/badge/github.com/peczenyj/go-claimcheck)](http://pkg.go.dev/github.com/peczenyj/go-claimcheck)
-[![ci](https://github.com/peczenyj/go-claimcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/peczenyj/go-claimcheck/actions/workflows/ci.yml)
+[![CI](https://github.com/peczenyj/go-claimcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/peczenyj/go-claimcheck/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/peczenyj/go-claimcheck/graph/badge.svg?token=9y6f3vGgpr)](https://codecov.io/gh/peczenyj/go-claimcheck)
 [![Report card](https://goreportcard.com/badge/github.com/peczenyj/go-claimcheck)](https://goreportcard.com/report/github.com/peczenyj/go-claimcheck)
 [![CodeQL](https://github.com/peczenyj/go-claimcheck/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/peczenyj/go-claimcheck/actions/workflows/github-code-scanning/codeql)
 [![Dependency Review](https://github.com/peczenyj/go-claimcheck/actions/workflows/dependency-review.yml/badge.svg)](https://github.com/peczenyj/go-claimcheck/actions/workflows/dependency-review.yml)
 [![License](https://img.shields.io/github/license/peczenyj/go-claimcheck)](./LICENSE)
-[![SLSA Level 1](https://img.shields.io/badge/SLSA-Level_1-green)](https://slsa.dev)
+[![Latest release](https://img.shields.io/github/release/peczenyj/go-claimcheck.svg)](https://github.com/peczenyj/go-claimcheck/releases/latest)
+[![GitHub Release Date](https://img.shields.io/github/release-date/peczenyj/go-claimcheck.svg)](https://github.com/peczenyj/go-claimcheck/releases/latest)
+[![Last commit](https://img.shields.io/github/last-commit/peczenyj/go-claimcheck.svg)](https://github.com/peczenyj/go-claimcheck/commit/HEAD)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/peczenyj/go-claimcheck/blob/main/CONTRIBUTING.md#pull-request-process)
+[![SLSA Level 2](https://img.shields.io/badge/SLSA-Level_2-green)](https://github.com/peczenyj/go-claimcheck/attestations)
 
 Cloud-agnostic Claim Check pattern for Go. Transparently offload large messages to blob storage (S3/GCS/Azure) while sending lightweight pointers via Pub/Sub (Kafka/RabbitMQ/SNS/SQS). 
 
@@ -306,7 +310,7 @@ makes the consumer ignore the pointer and hand back the raw control message as a
 inline `Batch`; a wrong bucket makes `Read` fail to open the blob; a mismatched
 serializer or transformer surfaces as a decode error (or, with
 `VerifyChecksum`, an `ErrChecksumMismatch`). Treat the bucket + options as a
-shared contract you deploy to both sides together.
+shared contract you deploy to both sides together. *(Tip: If `InjectBlobMetadata` is used, the consumer can optionally use `bucket.Attributes()` to validate the content-type and encoding before reading, though this incurs an extra network round-trip.)*
 
 ## Delivery semantics
 
@@ -389,10 +393,13 @@ returning the error.
 
 ## Supply chain security
 
-Every tagged release meets [SLSA](https://slsa.dev) **Build Level 1**: the release
-workflow builds a source archive (`go-claimcheck-<version>.tar.gz`) and a
-`SHA256SUMS` file, then generates a signed build-provenance attestation for them
-using GitHub's [artifact attestations](https://docs.github.com/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds).
+Every tagged release meets [SLSA](https://slsa.dev) **Build Level 2**: the release
+workflow runs on a GitHub-hosted runner and builds a source archive
+(`go-claimcheck-<version>.tar.gz`) and a `SHA256SUMS` file, then generates a
+Sigstore-signed build-provenance attestation over them using GitHub's
+[artifact attestations](https://docs.github.com/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds).
+Because the provenance is produced and signed by the hosted build platform, it is
+authentic and tamper-evident — meeting SLSA Build Level 2 by default.
 
 Verify a downloaded release artifact against its provenance with the GitHub CLI:
 
@@ -406,7 +413,7 @@ This project uses [Task](https://taskfile.dev/) to manage the development workfl
 
 ### Prerequisites
 
-- Go 1.25+
+- Go 1.26+
 - [golangci-lint](https://golangci-lint.run/)
 - [gotestsum](https://github.com/gotestyourself/gotestsum) (for formatted test output)
 
@@ -429,9 +436,9 @@ task test:integration
 There are three tests:
 
 - **`TestIntegrationKafka`** — publishes and consumes through a Redpanda (Kafka)
-  container, with MinIO as the blob store. Requires Docker.
+  container, with an in-process S3 server ([gofakes3](https://github.com/johannesboyne/gofakes3)) as the blob store. Requires Docker.
 - **`TestIntegrationRabbitMQ`** — publishes and consumes through a RabbitMQ
-  container, with MinIO as the blob store. Requires Docker.
+  container, with an in-process S3 server ([gofakes3](https://github.com/johannesboyne/gofakes3)) as the blob store. Requires Docker.
 - **`TestIntegrationExternal`** — runs against real backends you provide via
   environment variables. **Skipped unless `CLAIMCHECK_IT_PUBSUB_URL` is set.**
 

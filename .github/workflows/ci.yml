@@ -21,7 +21,22 @@ jobs:
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v7
         with:
-          version: v2.12.2
+          version: v2.15.0
+      - name: Install task
+        uses: arduino/setup-task@v2
+        with:
+          version: 3.x
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      # go-consistent is unmaintained and its pinned x/tools cannot load
+      # Go 1.27+ export data ("package without types"); run it on the
+      # minimum supported Go instead of stable.
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26'
+      - name: Install go-consistent
+        run: go install github.com/quasilyte/go-consistent@latest
+      - name: Consistency check
+        run: task consistent
 
   test:
     name: Unit tests (Go ${{ matrix.go-version }})
@@ -29,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        go-version: ['1.25', 'stable']
+        go-version: ['1.26', 'stable']
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v6
