@@ -2,11 +2,29 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.7.0] - 2026-11-28
 
 ### Changed
 
-- Adopt the shared Keep a Changelog git-cliff configuration
+- Require Go 1.26 or newer (raised from 1.25 by the gocloud.dev/pubsub/kafkapubsub v0.49.0 upgrade)
+- Fix gci formatting in offload_test.go
+
+### Deprecated
+
+- `Options.MaxBatchSize` in favour of `Options.MaxDownloadSize` (the old field is still honoured)
+- `LengthPrefixedSerializer`
+
+### Fixed
+
+- *(core)* Apply API polish and improve reliability
+- *(ccpubsub)* Improve Ack() semantic fragility
+- *(ccpubsub)* Remove producer throughput bottleneck
+
+### Documentation
+
+- Point SLSA badge at the project attestations page
+- Add per-version comparison links to CHANGELOG
+- Remove deprecated Go Report Card badge
 
 ## [0.6.0] - 2026-05-25
 
@@ -213,7 +231,7 @@ All notable changes to this project will be documented in this file.
 
 - *(linter)* Fix golangci configuration
 
-[unreleased]: https://github.com/peczenyj/go-claimcheck/compare/v0.6.0..HEAD
+[0.7.0]: https://github.com/peczenyj/go-claimcheck/compare/v0.6.0..v0.7.0
 [0.6.0]: https://github.com/peczenyj/go-claimcheck/compare/v0.5.0..v0.6.0
 [0.5.0]: https://github.com/peczenyj/go-claimcheck/compare/v0.4.0..v0.5.0
 [0.4.0]: https://github.com/peczenyj/go-claimcheck/compare/v0.3.0..v0.4.0
