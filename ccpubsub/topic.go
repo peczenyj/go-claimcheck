@@ -3,6 +3,7 @@ package ccpubsub
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"time"
 
@@ -115,7 +116,11 @@ func (t *bufTopic) Send(ctx context.Context, m *claimcheck.Message) error {
 	if t.opts.MinSize > 0 && len(m.Body) < t.opts.MinSize {
 		t.mu.Unlock()
 
-		return t.topic.Send(ctx, &pubsub.Message{Body: m.Body, Metadata: m.Metadata})
+		if err := t.topic.Send(ctx, &pubsub.Message{Body: m.Body, Metadata: m.Metadata}); err != nil {
+			return fmt.Errorf("ccpubsub: send inline message: %w", err)
+		}
+
+		return nil
 	}
 
 	t.buf = append(t.buf, m)
@@ -151,7 +156,7 @@ func (t *bufTopic) Flush(ctx context.Context) error {
 	if err != nil {
 		t.restoreBuffer(buf)
 
-		return err
+		return fmt.Errorf("ccpubsub: offload batch: %w", err)
 	}
 
 	if err := t.topic.Send(ctx, &pubsub.Message{Metadata: cm.ToMetadata(t.opts.MetadataPrefix)}); err != nil {
@@ -162,6 +167,28 @@ func (t *bufTopic) Flush(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+func (t *bufTopic) Shutdown(ctx context.Context) error {
+	t.mu.Lock()
+	if t.closed {
+		t.mu.Unlock()
+
+		return nil
+	}
+
+	t.closed = true
+	t.mu.Unlock()
+
+	if t.stop != nil {
+		close(t.stop)
+		t.wg.Wait()
+	}
+
+	flushErr := t.Flush(ctx)
+	shutErr := t.topic.Shutdown(ctx)
+
+	return errors.Join(flushErr, shutErr)
 }
 
 func (t *bufTopic) restoreBuffer(failedBuf []*claimcheck.Message) {
@@ -204,26 +231,4 @@ func (t *bufTopic) flushLoop(interval time.Duration) {
 			cancel()
 		}
 	}
-}
-
-func (t *bufTopic) Shutdown(ctx context.Context) error {
-	t.mu.Lock()
-	if t.closed {
-		t.mu.Unlock()
-
-		return nil
-	}
-
-	t.closed = true
-	t.mu.Unlock()
-
-	if t.stop != nil {
-		close(t.stop)
-		t.wg.Wait()
-	}
-
-	flushErr := t.Flush(ctx)
-	shutErr := t.topic.Shutdown(ctx)
-
-	return errors.Join(flushErr, shutErr)
 }

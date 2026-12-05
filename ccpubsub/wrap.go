@@ -2,6 +2,7 @@ package ccpubsub
 
 import (
 	"context"
+	"fmt"
 
 	"gocloud.dev/blob"
 	"gocloud.dev/pubsub"
@@ -44,7 +45,7 @@ func WrapSubscription(s *pubsub.Subscription, b *blob.Bucket, opts SubscriptionO
 func (w *wrappedSub) Receive(ctx context.Context) (*Batch, error) {
 	m, err := w.sub.Receive(ctx)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("ccpubsub: receive: %w", err)
 	}
 
 	cm, ok := claimcheck.ParseControlMessage(m.Metadata, w.opts.MetadataPrefix)
@@ -52,9 +53,14 @@ func (w *wrappedSub) Receive(ctx context.Context) (*Batch, error) {
 		return nil, ErrCorruptControlMessage
 	}
 
+	//nolint:contextcheck // ackContext is the configured delete-on-ack context: Ack may run after ctx is done
 	return newBatch(cm, m.Body, m.Metadata, w.bucket, w.opts, m.Ack, m.Nack, w.ackDeletes, w.ackContext), nil
 }
 
 func (w *wrappedSub) Shutdown(ctx context.Context) error {
-	return w.sub.Shutdown(ctx)
+	if err := w.sub.Shutdown(ctx); err != nil {
+		return fmt.Errorf("ccpubsub: shutdown subscription: %w", err)
+	}
+
+	return nil
 }

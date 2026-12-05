@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"math"
 )
@@ -40,7 +41,7 @@ func (s *JSONLinesSerializer) Encode(w io.Writer, msgs []*Message) error {
 	enc := json.NewEncoder(w)
 	for _, m := range msgs {
 		if err := enc.Encode(m); err != nil {
-			return err
+			return fmt.Errorf("json lines: encode message: %w", err)
 		}
 	}
 
@@ -66,7 +67,7 @@ func (d *jsonLinesDecoder) Decode(buf []*Message) (int, error) {
 		if d.max > 0 {
 			var raw json.RawMessage
 			if err := d.dec.Decode(&raw); err != nil {
-				return n, err
+				return n, fmt.Errorf("json lines: decode message: %w", err)
 			}
 
 			if len(raw) > d.max {
@@ -75,14 +76,14 @@ func (d *jsonLinesDecoder) Decode(buf []*Message) (int, error) {
 
 			var m Message
 			if err := json.Unmarshal(raw, &m); err != nil {
-				return n, err
+				return n, fmt.Errorf("json lines: decode message: %w", err)
 			}
 
 			buf[n] = &m
 		} else {
 			var m Message
 			if err := d.dec.Decode(&m); err != nil {
-				return n, err
+				return n, fmt.Errorf("json lines: decode message: %w", err)
 			}
 
 			buf[n] = &m
@@ -113,7 +114,7 @@ func (s *LengthPrefixedSerializer) Encode(w io.Writer, msgs []*Message) error {
 		buf.Reset()
 
 		if err := enc.Encode(m); err != nil {
-			return err
+			return fmt.Errorf("length-prefixed: encode message: %w", err)
 		}
 
 		data := buf.Bytes()
@@ -123,12 +124,13 @@ func (s *LengthPrefixedSerializer) Encode(w io.Writer, msgs []*Message) error {
 			return ErrMessageTooLarge
 		}
 
+		//nolint:gosec // G115: len(data) is at most math.MaxUint32, checked just above
 		if err := binary.Write(w, binary.BigEndian, uint32(len(data))); err != nil {
-			return err
+			return fmt.Errorf("length-prefixed: write message length: %w", err)
 		}
 
 		if _, err := w.Write(data); err != nil {
-			return err
+			return fmt.Errorf("length-prefixed: write message: %w", err)
 		}
 	}
 
@@ -153,7 +155,7 @@ func (d *lengthPrefixedDecoder) Decode(buf []*Message) (int, error) {
 				return n, io.EOF
 			}
 
-			return n, err
+			return n, fmt.Errorf("length-prefixed: read message length: %w", err)
 		}
 
 		if d.max > 0 && int64(length) > int64(d.max) {
@@ -162,12 +164,12 @@ func (d *lengthPrefixedDecoder) Decode(buf []*Message) (int, error) {
 
 		data := make([]byte, length)
 		if _, err := io.ReadFull(d.r, data); err != nil {
-			return n, err
+			return n, fmt.Errorf("length-prefixed: read message: %w", err)
 		}
 
 		var m Message
 		if err := json.Unmarshal(data, &m); err != nil {
-			return n, err
+			return n, fmt.Errorf("length-prefixed: decode message: %w", err)
 		}
 
 		buf[n] = &m

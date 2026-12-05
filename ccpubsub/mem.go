@@ -2,6 +2,7 @@ package ccpubsub
 
 import (
 	"context"
+	"fmt"
 	"sync"
 
 	"gocloud.dev/blob"
@@ -57,7 +58,7 @@ func (m *MemSubscription) Push(metadata map[string]string, body []byte) {
 func (m *MemSubscription) Receive(ctx context.Context) (*Batch, error) {
 	select {
 	case <-ctx.Done():
-		return nil, ctx.Err()
+		return nil, fmt.Errorf("ccpubsub: receive: %w", ctx.Err())
 	case <-m.done:
 		return nil, ErrSubscriptionClosed
 	case it := <-m.ch:
@@ -66,6 +67,7 @@ func (m *MemSubscription) Receive(ctx context.Context) (*Batch, error) {
 			return nil, ErrCorruptControlMessage
 		}
 
+		//nolint:contextcheck // the last argument is the delete-on-ack context (none here), not the Receive context
 		return newBatch(cm, it.body, it.metadata, m.bucket, m.opts, func() {}, func() {}, false, nil), nil
 	}
 }
