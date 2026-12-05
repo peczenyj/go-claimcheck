@@ -29,6 +29,7 @@ type memItem struct {
 // NewMemSubscription creates an in-memory subscription buffering up to size items.
 func NewMemSubscription(bucket *blob.Bucket, opts claimcheck.Options, size int) *MemSubscription {
 	opts.SetDefaults()
+
 	return &MemSubscription{bucket: bucket, opts: opts, ch: make(chan memItem, size), done: make(chan struct{})}
 }
 
@@ -44,6 +45,7 @@ func (m *MemSubscription) Push(metadata map[string]string, body []byte) {
 		return
 	default:
 	}
+
 	select {
 	case <-m.done:
 		// closed: drop
@@ -63,6 +65,7 @@ func (m *MemSubscription) Receive(ctx context.Context) (*Batch, error) {
 		if !ok && claimcheck.HasControlMessageMetadata(it.metadata, m.opts.MetadataPrefix) {
 			return nil, ErrCorruptControlMessage
 		}
+
 		return newBatch(cm, it.body, it.metadata, m.bucket, m.opts, func() {}, func() {}, false, nil), nil
 	}
 }
@@ -71,9 +74,11 @@ func (m *MemSubscription) Receive(ctx context.Context) (*Batch, error) {
 func (m *MemSubscription) Shutdown(_ context.Context) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+
 	if !m.closed {
 		m.closed = true
 		close(m.done)
 	}
+
 	return nil
 }

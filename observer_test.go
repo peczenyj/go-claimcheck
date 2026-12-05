@@ -35,19 +35,23 @@ type recordingObserver struct {
 func (r *recordingObserver) OffloadDone(_ context.Context, info OffloadInfo) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+
 	r.offloads = append(r.offloads, info)
 }
 
 func (r *recordingObserver) ReadDone(_ context.Context, info ReadInfo) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+
 	r.reads = append(r.reads, info)
 }
 
 func TestOffloadFiresOffloadDoneOnSuccess(t *testing.T) {
 	ctx := context.Background()
+
 	bucket := memblob.OpenBucket(nil)
 	defer bucket.Close()
+
 	rec := &recordingObserver{}
 	opts := Options{Observer: rec, KeyFunc: func([]*Message) string { return "fixed-key" }}
 
@@ -55,16 +59,20 @@ func TestOffloadFiresOffloadDoneOnSuccess(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Offload: %v", err)
 	}
+
 	if len(rec.offloads) != 1 {
 		t.Fatalf("want 1 OffloadDone, got %d", len(rec.offloads))
 	}
+
 	got := rec.offloads[0]
 	if got.Key != "fixed-key" || got.MsgCount != 2 || got.Err != nil {
 		t.Fatalf("bad info: %+v", got)
 	}
+
 	if got.Bytes != cm.FileSize || got.Bytes == 0 {
 		t.Fatalf("Bytes=%d, cm.FileSize=%d", got.Bytes, cm.FileSize)
 	}
+
 	if got.Duration <= 0 {
 		t.Fatalf("Duration not set: %v", got.Duration)
 	}
@@ -74,6 +82,7 @@ func TestOffloadFiresOffloadDoneOnError(t *testing.T) {
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 	bucket.Close() // force NewWriter to fail
+
 	rec := &recordingObserver{}
 	opts := Options{Observer: rec}
 
@@ -81,13 +90,16 @@ func TestOffloadFiresOffloadDoneOnError(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected Offload to fail on a closed bucket")
 	}
+
 	if len(rec.offloads) != 1 {
 		t.Fatalf("want 1 OffloadDone, got %d", len(rec.offloads))
 	}
+
 	got := rec.offloads[0]
 	if got.Err == nil {
 		t.Fatal("OffloadInfo.Err should be set on failure")
 	}
+
 	if got.Bytes != 0 {
 		t.Fatalf("Bytes should be 0 on failure, got %d", got.Bytes)
 	}
@@ -95,8 +107,10 @@ func TestOffloadFiresOffloadDoneOnError(t *testing.T) {
 
 func TestReadFiresReadDone(t *testing.T) {
 	ctx := context.Background()
+
 	bucket := memblob.OpenBucket(nil)
 	defer bucket.Close()
+
 	rec := &recordingObserver{}
 	opts := Options{Observer: rec, KeyFunc: func([]*Message) string { return "k1" }}
 
@@ -109,16 +123,20 @@ func TestReadFiresReadDone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Read: %v", err)
 	}
+
 	if len(msgs) != 2 {
 		t.Fatalf("want 2 msgs, got %d", len(msgs))
 	}
+
 	if len(rec.reads) != 1 {
 		t.Fatalf("want 1 ReadDone, got %d", len(rec.reads))
 	}
+
 	got := rec.reads[0]
 	if got.Key != "k1" || got.MsgCount != 2 || got.Inline || got.Err != nil {
 		t.Fatalf("bad ReadInfo: %+v", got)
 	}
+
 	if got.Bytes != cm.FileSize {
 		t.Fatalf("Bytes=%d, cm.FileSize=%d", got.Bytes, cm.FileSize)
 	}
@@ -126,8 +144,10 @@ func TestReadFiresReadDone(t *testing.T) {
 
 func TestReadFiresReadDoneOnChecksumMismatch(t *testing.T) {
 	ctx := context.Background()
+
 	bucket := memblob.OpenBucket(nil)
 	defer bucket.Close()
+
 	rec := &recordingObserver{}
 	opts := Options{Observer: rec, VerifyChecksum: true, KeyFunc: func([]*Message) string { return "k2" }}
 
@@ -135,15 +155,18 @@ func TestReadFiresReadDoneOnChecksumMismatch(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Offload: %v", err)
 	}
+
 	cm.Checksum = "00000000000000000000000000000000" // valid hex MD5, wrong value
 
 	_, err = Read(ctx, bucket, cm, opts)
 	if err == nil {
 		t.Fatal("expected checksum mismatch error")
 	}
+
 	if len(rec.reads) != 1 {
 		t.Fatalf("want 1 ReadDone, got %d", len(rec.reads))
 	}
+
 	if rec.reads[0].Err == nil {
 		t.Fatal("ReadInfo.Err should be set on checksum mismatch")
 	}
@@ -151,8 +174,10 @@ func TestReadFiresReadDoneOnChecksumMismatch(t *testing.T) {
 
 func TestOpenFiresReadDoneOnMissingBlob(t *testing.T) {
 	ctx := context.Background()
+
 	bucket := memblob.OpenBucket(nil)
 	defer bucket.Close()
+
 	rec := &recordingObserver{}
 	opts := Options{Observer: rec}
 
@@ -160,9 +185,11 @@ func TestOpenFiresReadDoneOnMissingBlob(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected open error for missing blob")
 	}
+
 	if len(rec.reads) != 1 {
 		t.Fatalf("want 1 ReadDone, got %d", len(rec.reads))
 	}
+
 	if rec.reads[0].Err == nil {
 		t.Fatal("ReadInfo.Err should be set on open failure")
 	}

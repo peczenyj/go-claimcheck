@@ -31,6 +31,7 @@ var ErrChecksumUnavailable = errors.New("claimcheck: checksum verification reque
 // and (when enabled) MD5 verification are applied.
 func Open(ctx context.Context, bucket *blob.Bucket, cm ControlMessage, opts Options) (Decoder, io.Closer, error) {
 	opts.SetDefaults()
+
 	start := time.Now()
 
 	if opts.VerifyChecksum && !isHexMD5(cm.Checksum) {
@@ -50,6 +51,7 @@ func Open(ctx context.Context, bucket *blob.Bucket, cm ControlMessage, opts Opti
 	}
 
 	verify := opts.VerifyChecksum && isHexMD5(cm.Checksum)
+
 	var hasher hash.Hash
 	if verify {
 		hasher = md5.New()
@@ -59,6 +61,7 @@ func Open(ctx context.Context, bucket *blob.Bucket, cm ControlMessage, opts Opti
 	tr, err := opts.Transformer.WrapReader(raw)
 	if err != nil {
 		_ = r.Close()
+
 		return nil, nil, fireReadErr(ctx, opts, cm, start, fmt.Errorf("claimcheck: wrap reader: %w", err))
 	}
 
@@ -67,6 +70,7 @@ func Open(ctx context.Context, bucket *blob.Bucket, cm ControlMessage, opts Opti
 		ctx: ctx, observer: opts.Observer, key: cm.Key, fileSize: cm.FileSize, start: start,
 	}
 	inner := opts.Serializer.NewDecoder(tr, opts.MaxMessageSize)
+
 	return &verifyingDecoder{Decoder: inner, closer: closer}, closer, nil
 }
 
@@ -79,13 +83,16 @@ func Read(ctx context.Context, bucket *blob.Bucket, cm ControlMessage, opts Opti
 	defer func() { _ = closer.Close() }()
 
 	var msgs []*Message
+
 	buf := make([]*Message, 64)
 	for {
 		n, derr := dec.Decode(buf)
+
 		msgs = append(msgs, buf[:n]...)
 		if errors.Is(derr, io.EOF) {
 			return msgs, nil
 		}
+
 		if derr != nil {
 			return nil, derr
 		}
@@ -102,6 +109,7 @@ func fireReadErr(ctx context.Context, opts Options, cm ControlMessage, start tim
 		Duration:  time.Since(start),
 		Err:       err,
 	})
+
 	return err
 }
 
@@ -136,11 +144,14 @@ func (c *openCloser) Close() error {
 			Err:       c.readErr,
 		})
 	}
+
 	err1 := c.transformer.Close()
 	err2 := c.blob.Close()
+
 	if err1 != nil {
 		return err1
 	}
+
 	return err2
 }
 
@@ -148,9 +159,11 @@ func (c *openCloser) verifyChecksum() error {
 	if !c.verify {
 		return nil
 	}
+
 	if hex.EncodeToString(c.hasher.Sum(nil)) != c.want {
 		return ErrChecksumMismatch
 	}
+
 	return nil
 }
 
@@ -164,18 +177,21 @@ type verifyingDecoder struct {
 
 func (d *verifyingDecoder) Decode(buf []*Message) (int, error) {
 	n, err := d.Decoder.Decode(buf)
+
 	d.closer.msgCount += n
 	if err != nil && !d.checked {
 		d.checked = true
 		if errors.Is(err, io.EOF) {
 			if cerr := d.closer.verifyChecksum(); cerr != nil {
 				d.closer.readErr = cerr
+
 				return n, cerr
 			}
 		} else {
 			d.closer.readErr = err
 		}
 	}
+
 	return n, err
 }
 
@@ -183,7 +199,9 @@ func isHexMD5(s string) bool {
 	if len(s) != 32 {
 		return false
 	}
+
 	_, err := hex.DecodeString(s)
+
 	return err == nil
 }
 
@@ -197,16 +215,21 @@ type limitedReader struct {
 func (l *limitedReader) Read(p []byte) (int, error) {
 	if l.remaining <= 0 {
 		var peek [1]byte
+
 		n, err := l.r.Read(peek[:])
 		if n > 0 || (err != nil && err != io.EOF) {
 			return 0, ErrBatchTooLarge
 		}
+
 		return 0, io.EOF
 	}
+
 	if int64(len(p)) > l.remaining {
 		p = p[:l.remaining]
 	}
+
 	n, err := l.r.Read(p)
 	l.remaining -= int64(n)
+
 	return n, err
 }

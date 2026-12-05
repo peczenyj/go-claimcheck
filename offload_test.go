@@ -15,6 +15,7 @@ import (
 
 func TestOffload(t *testing.T) {
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
 
 	msgs := []*claimcheck.Message{{Body: []byte("hello")}, {Body: []byte("world")}}
@@ -52,6 +53,7 @@ func (f faultyWriteCloser) Close() error                { return errors.New("clo
 func TestOffload_Errors(t *testing.T) {
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
 
 	// 1. Encode error
@@ -94,7 +96,9 @@ func (e errTransformer) WrapWriter(w io.Writer) (io.WriteCloser, error) {
 func TestOffloadInjectsCreatedAt(t *testing.T) {
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	opts := claimcheck.Options{InjectBlobMetadata: true, KeyFunc: func([]*claimcheck.Message) string { return "k" }}
 
 	_, err := claimcheck.Offload(ctx, bucket, opts, []*claimcheck.Message{{Body: []byte("x")}})
@@ -105,6 +109,7 @@ func TestOffloadInjectsCreatedAt(t *testing.T) {
 
 	ca, ok := attr.Metadata["created_at"]
 	require.True(t, ok, "created_at missing; metadata=%v", attr.Metadata)
+
 	_, err = time.Parse(time.RFC3339, ca)
 	require.NoErrorf(t, err, "created_at not RFC3339: %q", ca)
 }
@@ -112,7 +117,9 @@ func TestOffloadInjectsCreatedAt(t *testing.T) {
 func TestOffloadNoCreatedAtWhenDisabled(t *testing.T) {
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	opts := claimcheck.Options{KeyFunc: func([]*claimcheck.Message) string { return "k" }} // InjectBlobMetadata is false
 
 	_, err := claimcheck.Offload(ctx, bucket, opts, []*claimcheck.Message{{Body: []byte("x")}})

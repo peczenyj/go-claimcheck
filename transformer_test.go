@@ -15,6 +15,7 @@ func TestGzipTransformer_RoundTrip(t *testing.T) {
 	require.Equal(t, "gzip", tr.ContentEncoding())
 
 	var buf bytes.Buffer
+
 	w, err := tr.WrapWriter(&buf)
 	require.NoError(t, err)
 	_, err = w.Write([]byte("payload"))
@@ -34,6 +35,7 @@ func TestZstdTransformer_RoundTrip(t *testing.T) {
 	require.Equal(t, "zstd", tr.ContentEncoding())
 
 	var buf bytes.Buffer
+
 	w, err := tr.WrapWriter(&buf)
 	require.NoError(t, err)
 	_, err = w.Write([]byte("payload"))
@@ -53,6 +55,7 @@ func TestNoopTransformer_RoundTrip(t *testing.T) {
 	require.Empty(t, tr.ContentEncoding())
 
 	var buf bytes.Buffer
+
 	w, _ := tr.WrapWriter(&buf)
 	_, _ = w.Write([]byte("payload"))
 	require.NoError(t, w.Close())

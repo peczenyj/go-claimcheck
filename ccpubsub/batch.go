@@ -60,8 +60,10 @@ func (b *Batch) Read(ctx context.Context) ([]*claimcheck.Message, error) {
 			StartTime: start,
 			Duration:  time.Since(start),
 		})
+
 		return msgs, nil
 	}
+
 	return claimcheck.Read(ctx, b.bucket, b.cm, b.opts)
 }
 
@@ -76,8 +78,10 @@ func (b *Batch) Open(ctx context.Context) (claimcheck.Decoder, io.Closer, error)
 			bytes:    int64(len(b.inlineBody)),
 			start:    time.Now(),
 		}
+
 		return dec, closer, nil
 	}
+
 	return claimcheck.Open(ctx, b.bucket, b.cm, b.opts)
 }
 
@@ -90,11 +94,14 @@ func (d *inlineDecoder) Decode(buf []*claimcheck.Message) (int, error) {
 	if d.done {
 		return 0, io.EOF
 	}
+
 	if len(buf) > 0 {
 		buf[0] = d.msg
 		d.done = true
+
 		return 1, nil
 	}
+
 	return 0, nil
 }
 
@@ -117,6 +124,7 @@ func (c *inlineCloser) Close() error {
 			Duration:  time.Since(c.start),
 		})
 	}
+
 	return nil
 }
 
@@ -125,6 +133,7 @@ func (b *Batch) Delete(ctx context.Context) error {
 	if !b.Offloaded() {
 		return nil
 	}
+
 	return claimcheck.Delete(ctx, b.bucket, b.cm)
 }
 
@@ -136,11 +145,13 @@ func (b *Batch) Ack() {
 	if b.ack != nil {
 		b.ack()
 	}
+
 	if b.ackDeletes {
 		ctx := b.ackContext
 		if ctx == nil {
 			ctx = context.Background()
 		}
+
 		_ = b.Delete(ctx)
 	}
 }
@@ -152,6 +163,7 @@ func (b *Batch) AckAndDelete(ctx context.Context) error {
 	if b.ack != nil {
 		b.ack()
 	}
+
 	return b.Delete(ctx)
 }
 

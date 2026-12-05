@@ -32,12 +32,14 @@ func Example_observer() {
 		if a.Key == slog.TimeKey {
 			return slog.Attr{}
 		}
+
 		return a
 	}
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{ReplaceAttr: dropTime}))
 	obs := slogObserver{log: logger}
 
 	ctx := context.Background()
+
 	bucket := memblob.OpenBucket(nil)
 	defer bucket.Close()
 
@@ -52,11 +54,13 @@ func Example_observer() {
 	})
 	if err != nil {
 		fmt.Println("offload error:", err)
+
 		return
 	}
 
 	if _, err := claimcheck.Read(ctx, bucket, cm, opts); err != nil {
 		fmt.Println("read error:", err)
+
 		return
 	}
 

@@ -37,6 +37,7 @@ type SubscriptionOptions struct {
 // the producer offloaded with.
 func WrapSubscription(s *pubsub.Subscription, b *blob.Bucket, opts SubscriptionOptions) Subscription {
 	opts.SetDefaults()
+
 	return &wrappedSub{sub: s, bucket: b, opts: opts.Options, ackDeletes: opts.AckDeletes, ackContext: opts.AckContext}
 }
 
@@ -45,10 +46,12 @@ func (w *wrappedSub) Receive(ctx context.Context) (*Batch, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	cm, ok := claimcheck.ParseControlMessage(m.Metadata, w.opts.MetadataPrefix)
 	if !ok && claimcheck.HasControlMessageMetadata(m.Metadata, w.opts.MetadataPrefix) {
 		return nil, ErrCorruptControlMessage
 	}
+
 	return newBatch(cm, m.Body, m.Metadata, w.bucket, w.opts, m.Ack, m.Nack, w.ackDeletes, w.ackContext), nil
 }
 

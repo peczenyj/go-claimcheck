@@ -13,7 +13,9 @@ import (
 
 func TestRead_RoundTrip(t *testing.T) {
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	ctx := context.Background()
 	opts := claimcheck.Options{}
 
@@ -30,7 +32,9 @@ func TestRead_RoundTrip(t *testing.T) {
 
 func TestRead_MaxBatchSize(t *testing.T) {
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	ctx := context.Background()
 
 	cm, err := claimcheck.Offload(ctx, bucket, claimcheck.Options{}, []*claimcheck.Message{{Body: []byte("a sizable body of bytes")}})
@@ -42,7 +46,9 @@ func TestRead_MaxBatchSize(t *testing.T) {
 
 func TestRead_MaxDownloadSize(t *testing.T) {
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	ctx := context.Background()
 
 	cm, err := claimcheck.Offload(ctx, bucket, claimcheck.Options{}, []*claimcheck.Message{{Body: []byte("a sizable body of bytes")}})
@@ -54,7 +60,9 @@ func TestRead_MaxDownloadSize(t *testing.T) {
 
 func TestRead_VerifyChecksum_OK(t *testing.T) {
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	ctx := context.Background()
 	opts := claimcheck.Options{VerifyChecksum: true}
 
@@ -68,7 +76,9 @@ func TestRead_VerifyChecksum_OK(t *testing.T) {
 
 func TestRead_VerifyChecksum_Mismatch(t *testing.T) {
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	ctx := context.Background()
 	opts := claimcheck.Options{VerifyChecksum: true}
 
@@ -88,11 +98,14 @@ func TestRead_VerifyChecksum_Mismatch(t *testing.T) {
 // skipping verification.
 func TestRead_VerifyChecksum_UnavailableErrors(t *testing.T) {
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	ctx := context.Background()
 
 	cm, err := claimcheck.Offload(ctx, bucket, claimcheck.Options{}, []*claimcheck.Message{{Body: []byte("ok")}})
 	require.NoError(t, err)
+
 	cm.Checksum = "" // no MD5 available
 
 	_, err = claimcheck.Read(ctx, bucket, cm, claimcheck.Options{VerifyChecksum: true})
@@ -101,11 +114,14 @@ func TestRead_VerifyChecksum_UnavailableErrors(t *testing.T) {
 
 func TestRead_VerifyChecksum_AllowMissing(t *testing.T) {
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	ctx := context.Background()
 
 	cm, err := claimcheck.Offload(ctx, bucket, claimcheck.Options{}, []*claimcheck.Message{{Body: []byte("ok")}})
 	require.NoError(t, err)
+
 	cm.Checksum = "" // no MD5 available
 
 	// Fails by default
@@ -122,11 +138,14 @@ func TestRead_VerifyChecksum_AllowMissing(t *testing.T) {
 // A non-hex-MD5 checksum (e.g. a multipart ETag "<hex>-<n>") is unverifiable too.
 func TestRead_VerifyChecksum_NonHexErrors(t *testing.T) {
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	ctx := context.Background()
 
 	cm, err := claimcheck.Offload(ctx, bucket, claimcheck.Options{}, []*claimcheck.Message{{Body: []byte("ok")}})
 	require.NoError(t, err)
+
 	cm.Checksum = "d41d8cd98f00b204e9800998ecf8427e-2" // multipart-style ETag
 
 	_, err = claimcheck.Read(ctx, bucket, cm, claimcheck.Options{VerifyChecksum: true})
@@ -136,11 +155,14 @@ func TestRead_VerifyChecksum_NonHexErrors(t *testing.T) {
 // Without VerifyChecksum, a missing MD5 is fine — reads are unaffected.
 func TestRead_NoVerify_MissingChecksumOK(t *testing.T) {
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	ctx := context.Background()
 
 	cm, err := claimcheck.Offload(ctx, bucket, claimcheck.Options{}, []*claimcheck.Message{{Body: []byte("ok")}})
 	require.NoError(t, err)
+
 	cm.Checksum = ""
 
 	out, err := claimcheck.Read(ctx, bucket, cm, claimcheck.Options{})

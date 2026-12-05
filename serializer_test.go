@@ -13,14 +13,18 @@ import (
 
 func drain(t *testing.T, dec claimcheck.Decoder, chunk int) []*claimcheck.Message {
 	t.Helper()
+
 	var out []*claimcheck.Message
+
 	buf := make([]*claimcheck.Message, chunk)
 	for {
 		n, err := dec.Decode(buf)
+
 		out = append(out, buf[:n]...)
 		if errors.Is(err, io.EOF) {
 			return out
 		}
+
 		require.NoError(t, err)
 	}
 }
@@ -32,6 +36,7 @@ func TestJSONLines_ChunkedRoundTrip(t *testing.T) {
 	msgs := []*claimcheck.Message{
 		{Body: []byte("a")}, {Body: []byte("b")}, {Body: []byte("c")},
 	}
+
 	var buf bytes.Buffer
 	require.NoError(t, s.Encode(&buf, msgs))
 
@@ -46,6 +51,7 @@ func TestLengthPrefixed_ChunkedRoundTrip(t *testing.T) {
 	require.Equal(t, "application/octet-stream", s.ContentType())
 
 	msgs := []*claimcheck.Message{{Body: []byte("x")}, {Body: []byte("yy")}}
+
 	var buf bytes.Buffer
 	require.NoError(t, s.Encode(&buf, msgs))
 
@@ -56,6 +62,7 @@ func TestLengthPrefixed_ChunkedRoundTrip(t *testing.T) {
 
 func TestLengthPrefixed_MaxMessageSize(t *testing.T) {
 	s := claimcheck.NewLengthPrefixedSerializer()
+
 	var buf bytes.Buffer
 	require.NoError(t, s.Encode(&buf, []*claimcheck.Message{{Body: []byte("a long-ish body")}}))
 

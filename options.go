@@ -43,18 +43,23 @@ func (o *Options) SetDefaults() {
 	if o.Serializer == nil {
 		o.Serializer = NewJSONLinesSerializer()
 	}
+
 	if o.Transformer == nil {
 		o.Transformer = NewNoopTransformer()
 	}
+
 	if o.MetadataPrefix == "" {
 		o.MetadataPrefix = "claimcheck_"
 	}
+
 	if o.KeyFunc == nil {
 		o.KeyFunc = func([]*Message) string { return uuid.New().String() }
 	}
+
 	if o.Observer == nil {
 		o.Observer = NopObserver{}
 	}
+
 	if o.MaxDownloadSize == 0 && o.MaxBatchSize > 0 {
 		o.MaxDownloadSize = o.MaxBatchSize
 	}

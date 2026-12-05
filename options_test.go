@@ -19,6 +19,7 @@ func TestOptions_SetDefaults(t *testing.T) {
 
 	k1 := o.KeyFunc(nil)
 	k2 := o.KeyFunc(nil)
+
 	require.NotEmpty(t, k1)
 	require.NotEqual(t, k1, k2, "default KeyFunc must yield unique keys")
 }

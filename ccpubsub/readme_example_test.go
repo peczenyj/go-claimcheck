@@ -28,6 +28,7 @@ func Example_zeroConfiguration() {
 	if err := topic.Send(ctx, &claimcheck.Message{Body: []byte("hello")}); err != nil {
 		log.Fatal(err)
 	}
+
 	if err := topic.Shutdown(ctx); err != nil { // flushes the buffered batch
 		log.Fatal(err)
 	}
@@ -36,10 +37,12 @@ func Example_zeroConfiguration() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	msgs, err := batch.Read(ctx)
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	batch.Ack()
 
 	fmt.Printf("%s", msgs[0].Body)
@@ -75,6 +78,7 @@ func Example_customizingTheIntegrationLayer() {
 			log.Fatal(err)
 		}
 	}
+
 	if err := topic.Shutdown(ctx); err != nil { // flushes the three buffered messages as one blob
 		log.Fatal(err)
 	}
@@ -83,10 +87,12 @@ func Example_customizingTheIntegrationLayer() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	msgs, err := batch.Read(ctx)
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	batch.Ack()
 
 	fmt.Printf("%d messages: %s %s %s", len(msgs), msgs[0].Body, msgs[1].Body, msgs[2].Body)

@@ -16,7 +16,9 @@ import (
 func TestMemSubscription_OffloadedRoundTrip(t *testing.T) {
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	opts := claimcheck.Options{MetadataPrefix: "cc_"}
 
 	cm, err := claimcheck.Offload(ctx, bucket, opts,
@@ -46,6 +48,7 @@ func TestMemSubscription_OffloadedRoundTrip(t *testing.T) {
 func TestMemSubscription_InlineMessage(t *testing.T) {
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
 
 	sub := ccpubsub.NewMemSubscription(bucket, claimcheck.Options{MetadataPrefix: "cc_"}, 4)
@@ -62,6 +65,7 @@ func TestMemSubscription_InlineMessage(t *testing.T) {
 
 	dec, closer, err := batch.Open(ctx)
 	require.NoError(t, err)
+
 	defer closer.Close()
 
 	buf := make([]*claimcheck.Message, 1)
@@ -79,7 +83,9 @@ func TestMemSubscription_InlineMessage(t *testing.T) {
 func TestMemSubscription_StreamingOpen(t *testing.T) {
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	opts := claimcheck.Options{MetadataPrefix: "cc_"}
 
 	cm, err := claimcheck.Offload(ctx, bucket, opts,
@@ -93,24 +99,31 @@ func TestMemSubscription_StreamingOpen(t *testing.T) {
 
 	dec, closer, err := batch.Open(ctx)
 	require.NoError(t, err)
+
 	defer func() { _ = closer.Close() }()
 
 	buf := make([]*claimcheck.Message, 2)
 	got := 0
+
 	for {
 		n, err := dec.Decode(buf)
 		got += n
+
 		if errors.Is(err, io.EOF) {
 			break
 		}
+
 		require.NoError(t, err)
 	}
+
 	require.Equal(t, 3, got)
 }
 
 func TestMemSubscription_ShutdownThenReceive(t *testing.T) {
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	sub := ccpubsub.NewMemSubscription(bucket, claimcheck.Options{}, 1)
 	require.NoError(t, sub.Shutdown(context.Background()))
 	_, err := sub.Receive(context.Background())
@@ -120,7 +133,9 @@ func TestMemSubscription_ShutdownThenReceive(t *testing.T) {
 // https://github.com/peczenyj/go-claimcheck/issues/52
 func TestMemSubscription_PushAfterShutdownNoPanic(t *testing.T) {
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	sub := ccpubsub.NewMemSubscription(bucket, claimcheck.Options{}, 1)
 	require.NoError(t, sub.Shutdown(context.Background()))
 

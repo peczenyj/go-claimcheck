@@ -17,7 +17,9 @@ import (
 func TestReceiveEndToEnd(t *testing.T) {
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	opts := claimcheck.Options{
 		MetadataPrefix: "cc_",
 		Transformer:    claimcheck.NewGzipTransformer(),
@@ -25,6 +27,7 @@ func TestReceiveEndToEnd(t *testing.T) {
 
 	topic := mempubsub.NewTopic()
 	gsub := mempubsub.NewSubscription(topic, time.Second)
+
 	t.Cleanup(func() { _ = topic.Shutdown(ctx); _ = gsub.Shutdown(ctx) })
 
 	// Producer: offload a batch, publish only the control message.
