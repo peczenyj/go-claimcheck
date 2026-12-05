@@ -30,6 +30,8 @@ func drain(t *testing.T, dec claimcheck.Decoder, chunk int) []*claimcheck.Messag
 }
 
 func TestJSONLines_ChunkedRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	s := claimcheck.NewJSONLinesSerializer()
 	require.Equal(t, "application/x-ndjson", s.ContentType())
 
@@ -47,6 +49,8 @@ func TestJSONLines_ChunkedRoundTrip(t *testing.T) {
 }
 
 func TestLengthPrefixed_ChunkedRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	s := claimcheck.NewLengthPrefixedSerializer()
 	require.Equal(t, "application/octet-stream", s.ContentType())
 
@@ -61,6 +65,8 @@ func TestLengthPrefixed_ChunkedRoundTrip(t *testing.T) {
 }
 
 func TestLengthPrefixed_MaxMessageSize(t *testing.T) {
+	t.Parallel()
+
 	s := claimcheck.NewLengthPrefixedSerializer()
 
 	var buf bytes.Buffer

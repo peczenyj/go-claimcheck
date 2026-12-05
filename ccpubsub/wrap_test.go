@@ -15,6 +15,8 @@ import (
 )
 
 func TestWrapSubscription_OffloadedRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -44,6 +46,8 @@ func TestWrapSubscription_OffloadedRoundTrip(t *testing.T) {
 }
 
 func TestWrapSubscription_InlinePassthrough(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -56,7 +60,9 @@ func TestWrapSubscription_InlinePassthrough(t *testing.T) {
 
 	require.NoError(t, topic.Send(ctx, &pubsub.Message{Body: []byte("plain")}))
 
-	sub := ccpubsub.WrapSubscription(gsub, bucket, ccpubsub.SubscriptionOptions{Options: claimcheck.Options{MetadataPrefix: "cc_"}})
+	sub := ccpubsub.WrapSubscription(gsub, bucket, ccpubsub.SubscriptionOptions{
+		Options: claimcheck.Options{MetadataPrefix: "cc_"},
+	})
 	batch, err := sub.Receive(ctx)
 	require.NoError(t, err)
 	require.False(t, batch.Offloaded())
@@ -70,6 +76,8 @@ func TestWrapSubscription_InlinePassthrough(t *testing.T) {
 
 // https://github.com/peczenyj/go-claimcheck/issues/48
 func TestWrapSubscription_CorruptControlMessage(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -98,6 +106,8 @@ func TestWrapSubscription_CorruptControlMessage(t *testing.T) {
 
 // https://github.com/peczenyj/go-claimcheck/issues/55
 func TestWrapSubscription_UnsupportedVersion(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -123,6 +133,8 @@ func TestWrapSubscription_UnsupportedVersion(t *testing.T) {
 }
 
 func TestWrapSubscription_CoverageGaps(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 

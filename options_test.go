@@ -9,6 +9,8 @@ import (
 )
 
 func TestOptions_SetDefaults(t *testing.T) {
+	t.Parallel()
+
 	var o claimcheck.Options
 	o.SetDefaults()
 
@@ -25,6 +27,8 @@ func TestOptions_SetDefaults(t *testing.T) {
 }
 
 func TestOptions_SetDefaults_PreservesExplicit(t *testing.T) {
+	t.Parallel()
+
 	o := claimcheck.Options{MetadataPrefix: "x_", KeyPrefix: "p/"}
 	o.SetDefaults()
 	require.Equal(t, "x_", o.MetadataPrefix)
@@ -32,6 +36,8 @@ func TestOptions_SetDefaults_PreservesExplicit(t *testing.T) {
 }
 
 func TestOptions_MaxDownloadSizeFallback(t *testing.T) {
+	t.Parallel()
+
 	// Fallback from deprecated MaxBatchSize
 	o := claimcheck.Options{MaxBatchSize: 123}
 	o.SetDefaults()

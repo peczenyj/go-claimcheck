@@ -15,6 +15,8 @@ import (
 )
 
 func TestAckDeletes_AckRemovesBlob(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -45,6 +47,8 @@ func TestAckDeletes_AckRemovesBlob(t *testing.T) {
 }
 
 func TestAckDeletes_DisabledKeepsBlob(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -72,6 +76,8 @@ func TestAckDeletes_DisabledKeepsBlob(t *testing.T) {
 }
 
 func TestAckAndDelete_RemovesBlobAndReturnsNil(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -100,6 +106,8 @@ func TestAckAndDelete_RemovesBlobAndReturnsNil(t *testing.T) {
 }
 
 func TestAckAndDelete_InlineIsNoOp(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -112,7 +120,9 @@ func TestAckAndDelete_InlineIsNoOp(t *testing.T) {
 
 	require.NoError(t, topic.Send(ctx, &pubsub.Message{Body: []byte("plain")}))
 
-	sub := ccpubsub.WrapSubscription(gsub, bucket, ccpubsub.SubscriptionOptions{Options: claimcheck.Options{MetadataPrefix: "cc_"}})
+	sub := ccpubsub.WrapSubscription(gsub, bucket, ccpubsub.SubscriptionOptions{
+		Options: claimcheck.Options{MetadataPrefix: "cc_"},
+	})
 	batch, err := sub.Receive(ctx)
 	require.NoError(t, err)
 	require.False(t, batch.Offloaded())
@@ -124,6 +134,8 @@ func TestAckAndDelete_InlineIsNoOp(t *testing.T) {
 // story end to end: WrapTopic offloads a message to a blob, WrapSubscription
 // receives it, and ack-deletes removes the blob — leaving an empty bucket.
 func TestRoundTrip_ProduceConsumeAckDeletes(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 

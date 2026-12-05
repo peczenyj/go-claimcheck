@@ -44,6 +44,8 @@ func (o *deadlineObserver) recorded() (got, hasDeadline bool) {
 
 // https://github.com/peczenyj/go-claimcheck/issues/49
 func TestWrapTopic_ZeroConfigBoundsBufferedBytes(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -77,6 +79,8 @@ func TestWrapTopic_ZeroConfigBoundsBufferedBytes(t *testing.T) {
 
 // https://github.com/peczenyj/go-claimcheck/issues/50
 func TestWrapTopic_PeriodicFlushNotBoundedByInterval(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -113,6 +117,8 @@ func TestWrapTopic_PeriodicFlushNotBoundedByInterval(t *testing.T) {
 
 // https://github.com/peczenyj/go-claimcheck/issues/50
 func TestWrapTopic_FlushTimeoutHonored(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -163,12 +169,14 @@ func receiveOne(t *testing.T, ctx context.Context, sub ccpubsub.Subscription) []
 		out[i] = string(m.Body)
 	}
 
-	batch.Ack()
+	batch.Ack() //nolint:contextcheck // Batch.Ack takes no context (public API); AckAndDelete is the form that does
 
 	return out
 }
 
 func TestWrapTopic_CountThresholdFlush(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -191,6 +199,8 @@ func TestWrapTopic_CountThresholdFlush(t *testing.T) {
 }
 
 func TestWrapTopic_ByteThresholdFlush(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -212,6 +222,8 @@ func TestWrapTopic_ByteThresholdFlush(t *testing.T) {
 }
 
 func TestWrapTopic_ManualFlush(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -234,6 +246,8 @@ func TestWrapTopic_ManualFlush(t *testing.T) {
 }
 
 func TestWrapTopic_ShutdownFlushes(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -256,6 +270,8 @@ func TestWrapTopic_ShutdownFlushes(t *testing.T) {
 }
 
 func TestWrapTopic_SendAfterShutdown(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -270,6 +286,8 @@ func TestWrapTopic_SendAfterShutdown(t *testing.T) {
 }
 
 func TestWrapTopic_FlushInterval(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -319,6 +337,8 @@ func countBlobs(t *testing.T, ctx context.Context, b *blob.Bucket) int {
 }
 
 func TestWrapTopic_PublishFailureDeletesBlob(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -337,6 +357,8 @@ func TestWrapTopic_PublishFailureDeletesBlob(t *testing.T) {
 }
 
 func TestWrapTopic_SuccessfulFlushLeavesOneBlob(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 

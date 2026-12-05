@@ -14,6 +14,8 @@ import (
 )
 
 func TestSend_SmallMessageInline(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -42,6 +44,8 @@ func TestSend_SmallMessageInline(t *testing.T) {
 }
 
 func TestSend_LargeMessageOffloaded(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -67,6 +71,8 @@ func TestSend_LargeMessageOffloaded(t *testing.T) {
 }
 
 func TestSend_DefaultMinSizeZeroOffloadsSmall(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -96,6 +102,8 @@ func TestSend_DefaultMinSizeZeroOffloadsSmall(t *testing.T) {
 }
 
 func TestSend_MinSizeBoundary(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name       string
 		body       string
@@ -106,6 +114,8 @@ func TestSend_MinSizeBoundary(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			ctx := context.Background()
 			bucket := memblob.OpenBucket(nil)
 
@@ -138,6 +148,8 @@ func TestSend_MinSizeBoundary(t *testing.T) {
 }
 
 func TestSend_InlineMetadataRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -164,6 +176,8 @@ func TestSend_InlineMetadataRoundTrip(t *testing.T) {
 }
 
 func TestSend_InlineAndOffloadedInterleave(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 

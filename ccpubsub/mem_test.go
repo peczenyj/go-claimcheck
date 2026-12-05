@@ -14,6 +14,8 @@ import (
 )
 
 func TestMemSubscription_OffloadedRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -46,6 +48,8 @@ func TestMemSubscription_OffloadedRoundTrip(t *testing.T) {
 }
 
 func TestMemSubscription_InlineMessage(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -81,6 +85,8 @@ func TestMemSubscription_InlineMessage(t *testing.T) {
 }
 
 func TestMemSubscription_StreamingOpen(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 
@@ -120,6 +126,8 @@ func TestMemSubscription_StreamingOpen(t *testing.T) {
 }
 
 func TestMemSubscription_ShutdownThenReceive(t *testing.T) {
+	t.Parallel()
+
 	bucket := memblob.OpenBucket(nil)
 
 	t.Cleanup(func() { _ = bucket.Close() })
@@ -132,6 +140,8 @@ func TestMemSubscription_ShutdownThenReceive(t *testing.T) {
 
 // https://github.com/peczenyj/go-claimcheck/issues/52
 func TestMemSubscription_PushAfterShutdownNoPanic(t *testing.T) {
+	t.Parallel()
+
 	bucket := memblob.OpenBucket(nil)
 
 	t.Cleanup(func() { _ = bucket.Close() })

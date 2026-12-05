@@ -12,6 +12,8 @@ import (
 )
 
 func TestRead_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	bucket := memblob.OpenBucket(nil)
 
 	t.Cleanup(func() { _ = bucket.Close() })
@@ -31,13 +33,16 @@ func TestRead_RoundTrip(t *testing.T) {
 }
 
 func TestRead_MaxBatchSize(t *testing.T) {
+	t.Parallel()
+
 	bucket := memblob.OpenBucket(nil)
 
 	t.Cleanup(func() { _ = bucket.Close() })
 
 	ctx := context.Background()
 
-	cm, err := claimcheck.Offload(ctx, bucket, claimcheck.Options{}, []*claimcheck.Message{{Body: []byte("a sizable body of bytes")}})
+	msgs := []*claimcheck.Message{{Body: []byte("a sizable body of bytes")}}
+	cm, err := claimcheck.Offload(ctx, bucket, claimcheck.Options{}, msgs)
 	require.NoError(t, err)
 
 	_, err = claimcheck.Read(ctx, bucket, cm, claimcheck.Options{MaxBatchSize: 4})
@@ -45,13 +50,16 @@ func TestRead_MaxBatchSize(t *testing.T) {
 }
 
 func TestRead_MaxDownloadSize(t *testing.T) {
+	t.Parallel()
+
 	bucket := memblob.OpenBucket(nil)
 
 	t.Cleanup(func() { _ = bucket.Close() })
 
 	ctx := context.Background()
 
-	cm, err := claimcheck.Offload(ctx, bucket, claimcheck.Options{}, []*claimcheck.Message{{Body: []byte("a sizable body of bytes")}})
+	msgs := []*claimcheck.Message{{Body: []byte("a sizable body of bytes")}}
+	cm, err := claimcheck.Offload(ctx, bucket, claimcheck.Options{}, msgs)
 	require.NoError(t, err)
 
 	_, err = claimcheck.Read(ctx, bucket, cm, claimcheck.Options{MaxDownloadSize: 4})
@@ -59,6 +67,8 @@ func TestRead_MaxDownloadSize(t *testing.T) {
 }
 
 func TestRead_VerifyChecksum_OK(t *testing.T) {
+	t.Parallel()
+
 	bucket := memblob.OpenBucket(nil)
 
 	t.Cleanup(func() { _ = bucket.Close() })
@@ -75,6 +85,8 @@ func TestRead_VerifyChecksum_OK(t *testing.T) {
 }
 
 func TestRead_VerifyChecksum_Mismatch(t *testing.T) {
+	t.Parallel()
+
 	bucket := memblob.OpenBucket(nil)
 
 	t.Cleanup(func() { _ = bucket.Close() })
@@ -86,7 +98,8 @@ func TestRead_VerifyChecksum_Mismatch(t *testing.T) {
 	require.NoError(t, err)
 
 	// Corrupt the stored blob in place but keep it valid JSON so it reaches EOF.
-	require.NoError(t, bucket.WriteAll(ctx, cm.Key, []byte("{\"Body\":\"dHdv\"}\n"), &blob.WriterOptions{ContentType: cm.ContentType}))
+	tampered := []byte("{\"Body\":\"dHdv\"}\n")
+	require.NoError(t, bucket.WriteAll(ctx, cm.Key, tampered, &blob.WriterOptions{ContentType: cm.ContentType}))
 
 	_, err = claimcheck.Read(ctx, bucket, cm, opts)
 	require.ErrorIs(t, err, claimcheck.ErrChecksumMismatch)
@@ -97,6 +110,8 @@ func TestRead_VerifyChecksum_Mismatch(t *testing.T) {
 // S3 multipart upload populates no MD5). Fail closed rather than silently
 // skipping verification.
 func TestRead_VerifyChecksum_UnavailableErrors(t *testing.T) {
+	t.Parallel()
+
 	bucket := memblob.OpenBucket(nil)
 
 	t.Cleanup(func() { _ = bucket.Close() })
@@ -113,6 +128,8 @@ func TestRead_VerifyChecksum_UnavailableErrors(t *testing.T) {
 }
 
 func TestRead_VerifyChecksum_AllowMissing(t *testing.T) {
+	t.Parallel()
+
 	bucket := memblob.OpenBucket(nil)
 
 	t.Cleanup(func() { _ = bucket.Close() })
@@ -137,6 +154,8 @@ func TestRead_VerifyChecksum_AllowMissing(t *testing.T) {
 // https://github.com/peczenyj/go-claimcheck/issues/51
 // A non-hex-MD5 checksum (e.g. a multipart ETag "<hex>-<n>") is unverifiable too.
 func TestRead_VerifyChecksum_NonHexErrors(t *testing.T) {
+	t.Parallel()
+
 	bucket := memblob.OpenBucket(nil)
 
 	t.Cleanup(func() { _ = bucket.Close() })
@@ -154,6 +173,8 @@ func TestRead_VerifyChecksum_NonHexErrors(t *testing.T) {
 
 // Without VerifyChecksum, a missing MD5 is fine — reads are unaffected.
 func TestRead_NoVerify_MissingChecksumOK(t *testing.T) {
+	t.Parallel()
+
 	bucket := memblob.OpenBucket(nil)
 
 	t.Cleanup(func() { _ = bucket.Close() })

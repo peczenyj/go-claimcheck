@@ -22,6 +22,8 @@ func (r *recObserver) ReadDone(_ context.Context, info claimcheck.ReadInfo) {
 }
 
 func TestInlineBatchReadFiresReadDone(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	rec := &recObserver{}
 	opts := claimcheck.Options{Observer: rec}

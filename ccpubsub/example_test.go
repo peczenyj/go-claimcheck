@@ -15,6 +15,8 @@ import (
 )
 
 func TestReceiveEndToEnd(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
 

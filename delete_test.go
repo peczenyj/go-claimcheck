@@ -11,6 +11,8 @@ import (
 )
 
 func TestDelete(t *testing.T) {
+	t.Parallel()
+
 	bucket := memblob.OpenBucket(nil)
 
 	t.Cleanup(func() { _ = bucket.Close() })
@@ -28,6 +30,8 @@ func TestDelete(t *testing.T) {
 }
 
 func TestDelete_EmptyKeyIsNoop(t *testing.T) {
+	t.Parallel()
+
 	bucket := memblob.OpenBucket(nil)
 
 	t.Cleanup(func() { _ = bucket.Close() })

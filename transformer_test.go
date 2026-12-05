@@ -11,6 +11,8 @@ import (
 )
 
 func TestGzipTransformer_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	tr := claimcheck.NewGzipTransformer()
 	require.Equal(t, "gzip", tr.ContentEncoding())
 
@@ -31,6 +33,8 @@ func TestGzipTransformer_RoundTrip(t *testing.T) {
 }
 
 func TestZstdTransformer_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	tr := claimcheck.NewZstdTransformer()
 	require.Equal(t, "zstd", tr.ContentEncoding())
 
@@ -51,6 +55,8 @@ func TestZstdTransformer_RoundTrip(t *testing.T) {
 }
 
 func TestNoopTransformer_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	tr := claimcheck.NewNoopTransformer()
 	require.Empty(t, tr.ContentEncoding())
 

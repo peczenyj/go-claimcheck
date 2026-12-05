@@ -9,6 +9,8 @@ import (
 )
 
 func TestControlMessage_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	cm := claimcheck.ControlMessage{
 		Version:         claimcheck.Version,
 		Key:             "claimcheck/abc",
@@ -30,12 +32,16 @@ func TestControlMessage_RoundTrip(t *testing.T) {
 }
 
 func TestParseControlMessage_NotClaimCheck(t *testing.T) {
+	t.Parallel()
+
 	_, ok := claimcheck.ParseControlMessage(map[string]string{"foo": "bar"}, "cc_")
 	require.False(t, ok)
 }
 
 // https://github.com/peczenyj/go-claimcheck/issues/55
 func TestParseControlMessage_UnsupportedVersion(t *testing.T) {
+	t.Parallel()
+
 	cm := claimcheck.ControlMessage{
 		Version: "999", Key: "claimcheck/abc", MessageCount: 1,
 		ContentType: "application/x-ndjson", FileSize: 10, Checksum: "deadbeef",
@@ -49,6 +55,8 @@ func TestParseControlMessage_UnsupportedVersion(t *testing.T) {
 
 // https://github.com/peczenyj/go-claimcheck/issues/48
 func TestHasControlMessageMetadata(t *testing.T) {
+	t.Parallel()
+
 	valid := claimcheck.ControlMessage{Version: claimcheck.Version, Key: "k", MessageCount: 1}.ToMetadata("cc_")
 	require.True(t, claimcheck.HasControlMessageMetadata(valid, "cc_"),
 		"metadata carrying a version field is a claim-check envelope")

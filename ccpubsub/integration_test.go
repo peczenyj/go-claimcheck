@@ -74,6 +74,8 @@ const (
 
 // TestIntegrationKafka round-trips messages through a Redpanda (Kafka) container
 // with an in-process S3 server (gofakes3) as the blob store.
+//
+//nolint:paralleltest // the broker and S3 endpoints are passed to the URL openers with t.Setenv
 func TestIntegrationKafka(t *testing.T) {
 	blobURL := startS3(t)
 	topicURL, subURL := startRedpanda(t)
@@ -82,6 +84,8 @@ func TestIntegrationKafka(t *testing.T) {
 
 // TestIntegrationRabbitMQ round-trips messages through a RabbitMQ container with
 // an in-process S3 server (gofakes3) as the blob store.
+//
+//nolint:paralleltest // the broker and S3 endpoints are passed to the URL openers with t.Setenv
 func TestIntegrationRabbitMQ(t *testing.T) {
 	blobURL := startS3(t)
 	topicURL, subURL := startRabbitMQ(t)
@@ -92,6 +96,8 @@ func TestIntegrationRabbitMQ(t *testing.T) {
 // by CLAIMCHECK_IT_PUBSUB_URL (publish + consume) and CLAIMCHECK_IT_BLOB_URL
 // (blob store, defaulting to mem://). It is skipped when CLAIMCHECK_IT_PUBSUB_URL
 // is unset.
+//
+//nolint:paralleltest // its URL openers read the environment the other integration tests change with t.Setenv
 func TestIntegrationExternal(t *testing.T) {
 	pubsubURL := os.Getenv("CLAIMCHECK_IT_PUBSUB_URL")
 	if pubsubURL == "" {
@@ -155,7 +161,7 @@ func publishMessages(t *testing.T, ccTopic ccpubsub.Topic, count int) {
 		body, err := json.Marshal(map[string]any{
 			"foo":       "bar",
 			"timestamp": time.Now().Unix(),
-			"random":    rand.Int64(),
+			"random":    rand.Int64(), //nolint:gosec // G404: filler for the test payload, not a secret
 		})
 		require.NoError(t, err)
 		require.NoError(t, ccTopic.Send(ctx, &claimcheck.Message{Body: body}))
@@ -306,7 +312,7 @@ func startS3(t *testing.T) string {
 
 	const (
 		accessKey = "claimcheck"
-		secretKey = "claimcheck-secret"
+		secretKey = "claimcheck-secret" //nolint:gosec // G101: made-up secret for the in-process fake S3 server
 	)
 
 	srv := httptest.NewServer(gofakes3.New(s3mem.New()).Server())

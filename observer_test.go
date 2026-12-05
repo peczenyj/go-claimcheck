@@ -1,4 +1,4 @@
-package claimcheck
+package claimcheck_test
 
 import (
 	"context"
@@ -7,19 +7,23 @@ import (
 	"time"
 
 	"gocloud.dev/blob/memblob"
+
+	claimcheck "github.com/peczenyj/go-claimcheck"
 )
 
 // compile-time assertion that NopObserver satisfies Observer.
-var _ Observer = NopObserver{}
+var _ claimcheck.Observer = claimcheck.NopObserver{}
 
 func TestNopObserverIsNoOp(t *testing.T) {
-	var obs Observer = NopObserver{}
+	t.Parallel()
+
+	var obs claimcheck.Observer = claimcheck.NopObserver{}
 	// Must not panic and must accept fully-populated infos.
-	obs.OffloadDone(context.Background(), OffloadInfo{
+	obs.OffloadDone(context.Background(), claimcheck.OffloadInfo{
 		Key: "k", MsgCount: 1, Bytes: 10, Encoding: "gzip",
 		StartTime: time.Now(), Duration: time.Millisecond,
 	})
-	obs.ReadDone(context.Background(), ReadInfo{
+	obs.ReadDone(context.Background(), claimcheck.ReadInfo{
 		Key: "k", MsgCount: 1, Bytes: 10, Inline: false,
 		StartTime: time.Now(), Duration: time.Millisecond,
 	})
@@ -28,18 +32,18 @@ func TestNopObserverIsNoOp(t *testing.T) {
 // recordingObserver captures the most recent info passed to each hook.
 type recordingObserver struct {
 	mu       sync.Mutex
-	offloads []OffloadInfo
-	reads    []ReadInfo
+	offloads []claimcheck.OffloadInfo
+	reads    []claimcheck.ReadInfo
 }
 
-func (r *recordingObserver) OffloadDone(_ context.Context, info OffloadInfo) {
+func (r *recordingObserver) OffloadDone(_ context.Context, info claimcheck.OffloadInfo) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
 	r.offloads = append(r.offloads, info)
 }
 
-func (r *recordingObserver) ReadDone(_ context.Context, info ReadInfo) {
+func (r *recordingObserver) ReadDone(_ context.Context, info claimcheck.ReadInfo) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -47,15 +51,17 @@ func (r *recordingObserver) ReadDone(_ context.Context, info ReadInfo) {
 }
 
 func TestOffloadFiresOffloadDoneOnSuccess(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 
 	bucket := memblob.OpenBucket(nil)
 	defer bucket.Close()
 
 	rec := &recordingObserver{}
-	opts := Options{Observer: rec, KeyFunc: func([]*Message) string { return "fixed-key" }}
+	opts := claimcheck.Options{Observer: rec, KeyFunc: func([]*claimcheck.Message) string { return "fixed-key" }}
 
-	cm, err := Offload(ctx, bucket, opts, []*Message{{Body: []byte("a")}, {Body: []byte("b")}})
+	cm, err := claimcheck.Offload(ctx, bucket, opts, []*claimcheck.Message{{Body: []byte("a")}, {Body: []byte("b")}})
 	if err != nil {
 		t.Fatalf("Offload: %v", err)
 	}
@@ -79,14 +85,19 @@ func TestOffloadFiresOffloadDoneOnSuccess(t *testing.T) {
 }
 
 func TestOffloadFiresOffloadDoneOnError(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
-	bucket.Close() // force NewWriter to fail
+	// A closed bucket forces NewWriter to fail.
+	if err := bucket.Close(); err != nil {
+		t.Fatalf("close bucket: %v", err)
+	}
 
 	rec := &recordingObserver{}
-	opts := Options{Observer: rec}
+	opts := claimcheck.Options{Observer: rec}
 
-	_, err := Offload(ctx, bucket, opts, []*Message{{Body: []byte("a")}})
+	_, err := claimcheck.Offload(ctx, bucket, opts, []*claimcheck.Message{{Body: []byte("a")}})
 	if err == nil {
 		t.Fatal("expected Offload to fail on a closed bucket")
 	}
@@ -106,20 +117,22 @@ func TestOffloadFiresOffloadDoneOnError(t *testing.T) {
 }
 
 func TestReadFiresReadDone(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 
 	bucket := memblob.OpenBucket(nil)
 	defer bucket.Close()
 
 	rec := &recordingObserver{}
-	opts := Options{Observer: rec, KeyFunc: func([]*Message) string { return "k1" }}
+	opts := claimcheck.Options{Observer: rec, KeyFunc: func([]*claimcheck.Message) string { return "k1" }}
 
-	cm, err := Offload(ctx, bucket, opts, []*Message{{Body: []byte("x")}, {Body: []byte("y")}})
+	cm, err := claimcheck.Offload(ctx, bucket, opts, []*claimcheck.Message{{Body: []byte("x")}, {Body: []byte("y")}})
 	if err != nil {
 		t.Fatalf("Offload: %v", err)
 	}
 
-	msgs, err := Read(ctx, bucket, cm, opts)
+	msgs, err := claimcheck.Read(ctx, bucket, cm, opts)
 	if err != nil {
 		t.Fatalf("Read: %v", err)
 	}
@@ -143,22 +156,27 @@ func TestReadFiresReadDone(t *testing.T) {
 }
 
 func TestReadFiresReadDoneOnChecksumMismatch(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 
 	bucket := memblob.OpenBucket(nil)
 	defer bucket.Close()
 
 	rec := &recordingObserver{}
-	opts := Options{Observer: rec, VerifyChecksum: true, KeyFunc: func([]*Message) string { return "k2" }}
+	opts := claimcheck.Options{
+		Observer: rec, VerifyChecksum: true,
+		KeyFunc: func([]*claimcheck.Message) string { return "k2" },
+	}
 
-	cm, err := Offload(ctx, bucket, opts, []*Message{{Body: []byte("x")}})
+	cm, err := claimcheck.Offload(ctx, bucket, opts, []*claimcheck.Message{{Body: []byte("x")}})
 	if err != nil {
 		t.Fatalf("Offload: %v", err)
 	}
 
 	cm.Checksum = "00000000000000000000000000000000" // valid hex MD5, wrong value
 
-	_, err = Read(ctx, bucket, cm, opts)
+	_, err = claimcheck.Read(ctx, bucket, cm, opts)
 	if err == nil {
 		t.Fatal("expected checksum mismatch error")
 	}
@@ -173,15 +191,17 @@ func TestReadFiresReadDoneOnChecksumMismatch(t *testing.T) {
 }
 
 func TestOpenFiresReadDoneOnMissingBlob(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 
 	bucket := memblob.OpenBucket(nil)
 	defer bucket.Close()
 
 	rec := &recordingObserver{}
-	opts := Options{Observer: rec}
+	opts := claimcheck.Options{Observer: rec}
 
-	_, _, err := Open(ctx, bucket, ControlMessage{Key: "does-not-exist"}, opts)
+	_, _, err := claimcheck.Open(ctx, bucket, claimcheck.ControlMessage{Key: "does-not-exist"}, opts)
 	if err == nil {
 		t.Fatal("expected open error for missing blob")
 	}
