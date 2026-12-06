@@ -14,13 +14,18 @@ import (
 )
 
 func TestSend_SmallMessageInline(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	opts := claimcheck.Options{MetadataPrefix: "cc_", MinSize: 10}
 
 	topic := mempubsub.NewTopic()
 	gsub := mempubsub.NewSubscription(topic, time.Second)
+
 	t.Cleanup(func() { _ = topic.Shutdown(ctx); _ = gsub.Shutdown(ctx) })
 
 	wt := ccpubsub.WrapTopic(topic, bucket, ccpubsub.TopicOptions{Options: opts})
@@ -39,13 +44,18 @@ func TestSend_SmallMessageInline(t *testing.T) {
 }
 
 func TestSend_LargeMessageOffloaded(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	opts := claimcheck.Options{MetadataPrefix: "cc_", MinSize: 4}
 
 	topic := mempubsub.NewTopic()
 	gsub := mempubsub.NewSubscription(topic, time.Second)
+
 	t.Cleanup(func() { _ = topic.Shutdown(ctx); _ = gsub.Shutdown(ctx) })
 
 	wt := ccpubsub.WrapTopic(topic, bucket, ccpubsub.TopicOptions{Options: opts})
@@ -61,13 +71,18 @@ func TestSend_LargeMessageOffloaded(t *testing.T) {
 }
 
 func TestSend_DefaultMinSizeZeroOffloadsSmall(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	opts := claimcheck.Options{MetadataPrefix: "cc_"} // MinSize 0
 
 	topic := mempubsub.NewTopic()
 	gsub := mempubsub.NewSubscription(topic, time.Second)
+
 	t.Cleanup(func() { _ = topic.Shutdown(ctx); _ = gsub.Shutdown(ctx) })
 
 	wt := ccpubsub.WrapTopic(topic, bucket, ccpubsub.TopicOptions{Options: opts})
@@ -87,6 +102,8 @@ func TestSend_DefaultMinSizeZeroOffloadsSmall(t *testing.T) {
 }
 
 func TestSend_MinSizeBoundary(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name       string
 		body       string
@@ -97,13 +114,18 @@ func TestSend_MinSizeBoundary(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			ctx := context.Background()
 			bucket := memblob.OpenBucket(nil)
+
 			t.Cleanup(func() { _ = bucket.Close() })
+
 			opts := claimcheck.Options{MetadataPrefix: "cc_", MinSize: 5}
 
 			topic := mempubsub.NewTopic()
 			gsub := mempubsub.NewSubscription(topic, time.Second)
+
 			t.Cleanup(func() { _ = topic.Shutdown(ctx); _ = gsub.Shutdown(ctx) })
 
 			wt := ccpubsub.WrapTopic(topic, bucket, ccpubsub.TopicOptions{Options: opts})
@@ -126,13 +148,18 @@ func TestSend_MinSizeBoundary(t *testing.T) {
 }
 
 func TestSend_InlineMetadataRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	opts := claimcheck.Options{MetadataPrefix: "cc_", MinSize: 100}
 
 	topic := mempubsub.NewTopic()
 	gsub := mempubsub.NewSubscription(topic, time.Second)
+
 	t.Cleanup(func() { _ = topic.Shutdown(ctx); _ = gsub.Shutdown(ctx) })
 
 	wt := ccpubsub.WrapTopic(topic, bucket, ccpubsub.TopicOptions{Options: opts})
@@ -149,13 +176,18 @@ func TestSend_InlineMetadataRoundTrip(t *testing.T) {
 }
 
 func TestSend_InlineAndOffloadedInterleave(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	opts := claimcheck.Options{MetadataPrefix: "cc_", MinSize: 5}
 
 	topic := mempubsub.NewTopic()
 	gsub := mempubsub.NewSubscription(topic, time.Second)
+
 	t.Cleanup(func() { _ = topic.Shutdown(ctx); _ = gsub.Shutdown(ctx) })
 
 	wt := ccpubsub.WrapTopic(topic, bucket, ccpubsub.TopicOptions{Options: opts})
@@ -166,18 +198,22 @@ func TestSend_InlineAndOffloadedInterleave(t *testing.T) {
 
 	sub := ccpubsub.WrapSubscription(gsub, bucket, ccpubsub.SubscriptionOptions{Options: opts})
 	offloaded, inline := 0, 0
+
 	for range 2 {
 		b, err := sub.Receive(ctx)
 		require.NoError(t, err)
+
 		if b.Offloaded() {
 			offloaded++
 		} else {
 			inline++
 		}
+
 		_, err = b.Read(ctx)
 		require.NoError(t, err)
 		b.Ack()
 	}
+
 	require.Equal(t, 1, offloaded)
 	require.Equal(t, 1, inline)
 }

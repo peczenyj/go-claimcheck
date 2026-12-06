@@ -11,8 +11,12 @@ import (
 )
 
 func TestDIYRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	ctx := context.Background()
 
 	opts := claimcheck.Options{
@@ -26,6 +30,7 @@ func TestDIYRoundTrip(t *testing.T) {
 	in := []*claimcheck.Message{{Body: []byte("alpha")}, {Body: []byte("beta")}}
 	cm, err := claimcheck.Offload(ctx, bucket, opts, in)
 	require.NoError(t, err)
+
 	md := cm.ToMetadata(opts.MetadataPrefix)
 
 	// Consumer side (DIY): parse the metadata, read the blob.

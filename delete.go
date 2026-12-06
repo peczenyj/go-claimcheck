@@ -2,6 +2,7 @@ package claimcheck
 
 import (
 	"context"
+	"fmt"
 
 	"gocloud.dev/blob"
 )
@@ -11,5 +12,10 @@ func Delete(ctx context.Context, bucket *blob.Bucket, cm ControlMessage) error {
 	if cm.Key == "" {
 		return nil
 	}
-	return bucket.Delete(ctx, cm.Key)
+
+	if err := bucket.Delete(ctx, cm.Key); err != nil {
+		return fmt.Errorf("claimcheck: delete blob: %w", err)
+	}
+
+	return nil
 }

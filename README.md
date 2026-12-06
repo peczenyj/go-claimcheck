@@ -408,20 +408,19 @@ gh attestation verify go-claimcheck-0.6.0.tar.gz --repo peczenyj/go-claimcheck
 
 ## Development
 
-This project uses [Task](https://taskfile.dev/) to manage the development workflow.
+This project uses a `Makefile` to manage the development workflow (`make help` lists the targets).
 
 ### Prerequisites
 
 - Go 1.26+
 - [golangci-lint](https://golangci-lint.run/)
-- [gotestsum](https://github.com/gotestyourself/gotestsum) (for formatted test output)
 
 ### Common Tasks
 
-- **Run Tests:** `task test`
-- **Run Linter:** `task lint`
-- **Format Code:** `task format`
-- **Tidy Modules:** `task tidy`
+- **Run Tests:** `make test`
+- **Run Linter:** `make lint`
+- **Format Code:** `make fmt`
+- **Tidy Modules:** `make tidy`
 
 ## Integration Testing
 
@@ -429,7 +428,7 @@ Integration tests live behind the `integration` build tag and exercise the full
 claim-check round-trip against real infrastructure.
 
 ```bash
-task test:integration
+make test-integration
 ```
 
 There are three tests:
@@ -465,7 +464,7 @@ export CLAIMCHECK_IT_PUBSUB_URL='rabbit://claimcheck'
 export RABBIT_SERVER_URL='amqp://guest:guest@localhost:5672/'
 export CLAIMCHECK_IT_BLOB_URL='s3://my-bucket?region=eu-west-1'
 export AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=...
-task test:integration
+make test-integration
 ```
 
 ## License

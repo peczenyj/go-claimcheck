@@ -14,14 +14,20 @@ import (
 )
 
 func TestSendReceiveEndToEnd(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	opts := claimcheck.Options{MetadataPrefix: "cc_", Transformer: claimcheck.NewGzipTransformer()}
 
 	topic := mempubsub.NewTopic()
 	gsub := mempubsub.NewSubscription(topic, time.Second)
+
 	t.Cleanup(func() { _ = gsub.Shutdown(ctx) })
+
 	sub := ccpubsub.WrapSubscription(gsub, bucket, ccpubsub.SubscriptionOptions{Options: opts})
 
 	wt := ccpubsub.WrapTopic(topic, bucket, ccpubsub.TopicOptions{Options: opts, MaxMessages: 3})
@@ -31,6 +37,7 @@ func TestSendReceiveEndToEnd(t *testing.T) {
 
 	rctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
+
 	batch, err := sub.Receive(rctx)
 	require.NoError(t, err)
 	require.True(t, batch.Offloaded())

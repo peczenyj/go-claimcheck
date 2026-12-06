@@ -11,10 +11,13 @@ import (
 )
 
 func TestGzipTransformer_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	tr := claimcheck.NewGzipTransformer()
 	require.Equal(t, "gzip", tr.ContentEncoding())
 
 	var buf bytes.Buffer
+
 	w, err := tr.WrapWriter(&buf)
 	require.NoError(t, err)
 	_, err = w.Write([]byte("payload"))
@@ -30,10 +33,13 @@ func TestGzipTransformer_RoundTrip(t *testing.T) {
 }
 
 func TestZstdTransformer_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	tr := claimcheck.NewZstdTransformer()
 	require.Equal(t, "zstd", tr.ContentEncoding())
 
 	var buf bytes.Buffer
+
 	w, err := tr.WrapWriter(&buf)
 	require.NoError(t, err)
 	_, err = w.Write([]byte("payload"))
@@ -49,10 +55,13 @@ func TestZstdTransformer_RoundTrip(t *testing.T) {
 }
 
 func TestNoopTransformer_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	tr := claimcheck.NewNoopTransformer()
 	require.Empty(t, tr.ContentEncoding())
 
 	var buf bytes.Buffer
+
 	w, _ := tr.WrapWriter(&buf)
 	_, _ = w.Write([]byte("payload"))
 	require.NoError(t, w.Close())

@@ -2,7 +2,7 @@ package claimcheck
 
 import (
 	"context"
-	"crypto/md5"
+	"crypto/md5" //nolint:gosec // MD5 is the object stores' Content-MD5 integrity checksum, not a security primitive
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -14,6 +14,12 @@ import (
 )
 
 // ErrBatchTooLarge is returned when a blob exceeds the configured MaxDownloadSize.
+// readChunkSize is how many messages Read asks the Decoder for at a time.
+const readChunkSize = 64
+
+// hexMD5Len is the length of a hex-encoded MD5 digest: hex.EncodedLen(md5.Size).
+const hexMD5Len = 32
+
 var ErrBatchTooLarge = errors.New("claimcheck: blob exceeds MaxDownloadSize")
 
 // ErrChecksumMismatch is returned by a verifying read when the blob MD5 does
@@ -24,13 +30,16 @@ var ErrChecksumMismatch = errors.New("claimcheck: blob checksum mismatch")
 // message carries no usable hex MD5 to verify against (for example an S3
 // multipart upload, a GCS composite object, or an unset Content-MD5). The read
 // fails closed rather than silently skipping verification the caller asked for.
-var ErrChecksumUnavailable = errors.New("claimcheck: checksum verification requested but control message has no usable MD5")
+var ErrChecksumUnavailable = errors.New(
+	"claimcheck: checksum verification requested but control message has no usable MD5",
+)
 
 // Open opens the blob named by cm and returns a streaming Decoder over its
 // messages plus an io.Closer the caller MUST close when done. opts size caps
 // and (when enabled) MD5 verification are applied.
 func Open(ctx context.Context, bucket *blob.Bucket, cm ControlMessage, opts Options) (Decoder, io.Closer, error) {
 	opts.SetDefaults()
+
 	start := time.Now()
 
 	if opts.VerifyChecksum && !isHexMD5(cm.Checksum) {
@@ -50,15 +59,17 @@ func Open(ctx context.Context, bucket *blob.Bucket, cm ControlMessage, opts Opti
 	}
 
 	verify := opts.VerifyChecksum && isHexMD5(cm.Checksum)
+
 	var hasher hash.Hash
 	if verify {
-		hasher = md5.New()
+		hasher = md5.New() //nolint:gosec // integrity check against the store's Content-MD5, not a security primitive
 		raw = io.TeeReader(raw, hasher)
 	}
 
 	tr, err := opts.Transformer.WrapReader(raw)
 	if err != nil {
 		_ = r.Close()
+
 		return nil, nil, fireReadErr(ctx, opts, cm, start, fmt.Errorf("claimcheck: wrap reader: %w", err))
 	}
 
@@ -67,6 +78,7 @@ func Open(ctx context.Context, bucket *blob.Bucket, cm ControlMessage, opts Opti
 		ctx: ctx, observer: opts.Observer, key: cm.Key, fileSize: cm.FileSize, start: start,
 	}
 	inner := opts.Serializer.NewDecoder(tr, opts.MaxMessageSize)
+
 	return &verifyingDecoder{Decoder: inner, closer: closer}, closer, nil
 }
 
@@ -79,15 +91,18 @@ func Read(ctx context.Context, bucket *blob.Bucket, cm ControlMessage, opts Opti
 	defer func() { _ = closer.Close() }()
 
 	var msgs []*Message
-	buf := make([]*Message, 64)
+
+	buf := make([]*Message, readChunkSize)
 	for {
 		n, derr := dec.Decode(buf)
+
 		msgs = append(msgs, buf[:n]...)
 		if errors.Is(derr, io.EOF) {
 			return msgs, nil
 		}
+
 		if derr != nil {
-			return nil, derr
+			return nil, fmt.Errorf("claimcheck: decode messages: %w", derr)
 		}
 	}
 }
@@ -102,6 +117,7 @@ func fireReadErr(ctx context.Context, opts Options, cm ControlMessage, start tim
 		Duration:  time.Since(start),
 		Err:       err,
 	})
+
 	return err
 }
 
@@ -136,21 +152,30 @@ func (c *openCloser) Close() error {
 			Err:       c.readErr,
 		})
 	}
+
 	err1 := c.transformer.Close()
 	err2 := c.blob.Close()
+
 	if err1 != nil {
-		return err1
+		return fmt.Errorf("claimcheck: close transformer: %w", err1)
 	}
-	return err2
+
+	if err2 != nil {
+		return fmt.Errorf("claimcheck: close blob reader: %w", err2)
+	}
+
+	return nil
 }
 
 func (c *openCloser) verifyChecksum() error {
 	if !c.verify {
 		return nil
 	}
+
 	if hex.EncodeToString(c.hasher.Sum(nil)) != c.want {
 		return ErrChecksumMismatch
 	}
+
 	return nil
 }
 
@@ -164,26 +189,32 @@ type verifyingDecoder struct {
 
 func (d *verifyingDecoder) Decode(buf []*Message) (int, error) {
 	n, err := d.Decoder.Decode(buf)
+
 	d.closer.msgCount += n
 	if err != nil && !d.checked {
 		d.checked = true
 		if errors.Is(err, io.EOF) {
 			if cerr := d.closer.verifyChecksum(); cerr != nil {
 				d.closer.readErr = cerr
+
 				return n, cerr
 			}
 		} else {
 			d.closer.readErr = err
 		}
 	}
+
+	//nolint:wrapcheck // decorator: the inner Decoder's error is returned as it is, io.EOF included (Decoder contract)
 	return n, err
 }
 
 func isHexMD5(s string) bool {
-	if len(s) != 32 {
+	if len(s) != hexMD5Len {
 		return false
 	}
+
 	_, err := hex.DecodeString(s)
+
 	return err == nil
 }
 
@@ -197,16 +228,22 @@ type limitedReader struct {
 func (l *limitedReader) Read(p []byte) (int, error) {
 	if l.remaining <= 0 {
 		var peek [1]byte
+
 		n, err := l.r.Read(peek[:])
 		if n > 0 || (err != nil && err != io.EOF) {
 			return 0, ErrBatchTooLarge
 		}
+
 		return 0, io.EOF
 	}
+
 	if int64(len(p)) > l.remaining {
 		p = p[:l.remaining]
 	}
+
 	n, err := l.r.Read(p)
 	l.remaining -= int64(n)
+
+	//nolint:wrapcheck // io.Reader contract: the wrapped reader's error is returned as it is, io.EOF included
 	return n, err
 }
