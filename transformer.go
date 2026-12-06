@@ -2,6 +2,7 @@ package claimcheck
 
 import (
 	"compress/gzip"
+	"fmt"
 	"io"
 
 	"github.com/klauspost/compress/zstd"
@@ -45,7 +46,12 @@ func (t *GzipTransformer) WrapWriter(w io.Writer) (io.WriteCloser, error) {
 }
 
 func (t *GzipTransformer) WrapReader(r io.Reader) (io.ReadCloser, error) {
-	return gzip.NewReader(r)
+	zr, err := gzip.NewReader(r)
+	if err != nil {
+		return nil, fmt.Errorf("gzip: new reader: %w", err)
+	}
+
+	return zr, nil
 }
 
 // ZstdTransformer compresses the blob with zstd.
@@ -56,13 +62,18 @@ func NewZstdTransformer() *ZstdTransformer { return &ZstdTransformer{} }
 func (t *ZstdTransformer) ContentEncoding() string { return "zstd" }
 
 func (t *ZstdTransformer) WrapWriter(w io.Writer) (io.WriteCloser, error) {
-	return zstd.NewWriter(w)
+	zw, err := zstd.NewWriter(w)
+	if err != nil {
+		return nil, fmt.Errorf("zstd: new writer: %w", err)
+	}
+
+	return zw, nil
 }
 
 func (t *ZstdTransformer) WrapReader(r io.Reader) (io.ReadCloser, error) {
 	decoder, err := zstd.NewReader(r)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("zstd: new reader: %w", err)
 	}
 
 	return decoder.IOReadCloser(), nil

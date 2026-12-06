@@ -15,13 +15,18 @@ import (
 )
 
 func TestAckDeletes_AckRemovesBlob(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	opts := claimcheck.Options{MetadataPrefix: "cc_", KeyFunc: func([]*claimcheck.Message) string { return "blob-1" }}
 
 	topic := mempubsub.NewTopic()
 	gsub := mempubsub.NewSubscription(topic, time.Second)
+
 	t.Cleanup(func() { _ = topic.Shutdown(ctx); _ = gsub.Shutdown(ctx) })
 
 	cm, err := claimcheck.Offload(ctx, bucket, opts, []*claimcheck.Message{{Body: []byte("hello")}})
@@ -42,13 +47,18 @@ func TestAckDeletes_AckRemovesBlob(t *testing.T) {
 }
 
 func TestAckDeletes_DisabledKeepsBlob(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	opts := claimcheck.Options{MetadataPrefix: "cc_", KeyFunc: func([]*claimcheck.Message) string { return "blob-2" }}
 
 	topic := mempubsub.NewTopic()
 	gsub := mempubsub.NewSubscription(topic, time.Second)
+
 	t.Cleanup(func() { _ = topic.Shutdown(ctx); _ = gsub.Shutdown(ctx) })
 
 	cm, err := claimcheck.Offload(ctx, bucket, opts, []*claimcheck.Message{{Body: []byte("hello")}})
@@ -66,13 +76,18 @@ func TestAckDeletes_DisabledKeepsBlob(t *testing.T) {
 }
 
 func TestAckAndDelete_RemovesBlobAndReturnsNil(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	opts := claimcheck.Options{MetadataPrefix: "cc_", KeyFunc: func([]*claimcheck.Message) string { return "blob-3" }}
 
 	topic := mempubsub.NewTopic()
 	gsub := mempubsub.NewSubscription(topic, time.Second)
+
 	t.Cleanup(func() { _ = topic.Shutdown(ctx); _ = gsub.Shutdown(ctx) })
 
 	cm, err := claimcheck.Offload(ctx, bucket, opts, []*claimcheck.Message{{Body: []byte("hello")}})
@@ -91,17 +106,23 @@ func TestAckAndDelete_RemovesBlobAndReturnsNil(t *testing.T) {
 }
 
 func TestAckAndDelete_InlineIsNoOp(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
 
 	topic := mempubsub.NewTopic()
 	gsub := mempubsub.NewSubscription(topic, time.Second)
+
 	t.Cleanup(func() { _ = topic.Shutdown(ctx); _ = gsub.Shutdown(ctx) })
 
 	require.NoError(t, topic.Send(ctx, &pubsub.Message{Body: []byte("plain")}))
 
-	sub := ccpubsub.WrapSubscription(gsub, bucket, ccpubsub.SubscriptionOptions{Options: claimcheck.Options{MetadataPrefix: "cc_"}})
+	sub := ccpubsub.WrapSubscription(gsub, bucket, ccpubsub.SubscriptionOptions{
+		Options: claimcheck.Options{MetadataPrefix: "cc_"},
+	})
 	batch, err := sub.Receive(ctx)
 	require.NoError(t, err)
 	require.False(t, batch.Offloaded())
@@ -113,13 +134,18 @@ func TestAckAndDelete_InlineIsNoOp(t *testing.T) {
 // story end to end: WrapTopic offloads a message to a blob, WrapSubscription
 // receives it, and ack-deletes removes the blob — leaving an empty bucket.
 func TestRoundTrip_ProduceConsumeAckDeletes(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	bucket := memblob.OpenBucket(nil)
+
 	t.Cleanup(func() { _ = bucket.Close() })
+
 	opts := claimcheck.Options{MetadataPrefix: "cc_"}
 
 	topic := mempubsub.NewTopic()
 	gsub := mempubsub.NewSubscription(topic, time.Second)
+
 	t.Cleanup(func() { _ = topic.Shutdown(ctx); _ = gsub.Shutdown(ctx) })
 
 	wt := ccpubsub.WrapTopic(topic, bucket, ccpubsub.TopicOptions{Options: opts})

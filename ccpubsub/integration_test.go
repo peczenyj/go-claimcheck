@@ -74,6 +74,8 @@ const (
 
 // TestIntegrationKafka round-trips messages through a Redpanda (Kafka) container
 // with an in-process S3 server (gofakes3) as the blob store.
+//
+//nolint:paralleltest // the broker and S3 endpoints are passed to the URL openers with t.Setenv
 func TestIntegrationKafka(t *testing.T) {
 	blobURL := startS3(t)
 	topicURL, subURL := startRedpanda(t)
@@ -82,6 +84,8 @@ func TestIntegrationKafka(t *testing.T) {
 
 // TestIntegrationRabbitMQ round-trips messages through a RabbitMQ container with
 // an in-process S3 server (gofakes3) as the blob store.
+//
+//nolint:paralleltest // the broker and S3 endpoints are passed to the URL openers with t.Setenv
 func TestIntegrationRabbitMQ(t *testing.T) {
 	blobURL := startS3(t)
 	topicURL, subURL := startRabbitMQ(t)
@@ -92,6 +96,8 @@ func TestIntegrationRabbitMQ(t *testing.T) {
 // by CLAIMCHECK_IT_PUBSUB_URL (publish + consume) and CLAIMCHECK_IT_BLOB_URL
 // (blob store, defaulting to mem://). It is skipped when CLAIMCHECK_IT_PUBSUB_URL
 // is unset.
+//
+//nolint:paralleltest // its URL openers read the environment the other integration tests change with t.Setenv
 func TestIntegrationExternal(t *testing.T) {
 	pubsubURL := os.Getenv("CLAIMCHECK_IT_PUBSUB_URL")
 	if pubsubURL == "" {
@@ -104,9 +110,11 @@ func TestIntegrationExternal(t *testing.T) {
 	}
 
 	count := defaultMessageCount
+
 	if v := os.Getenv("CLAIMCHECK_IT_MESSAGE_COUNT"); v != "" {
 		n, err := strconv.Atoi(v)
 		require.NoError(t, err)
+
 		count = n
 	}
 
@@ -118,6 +126,7 @@ func TestIntegrationExternal(t *testing.T) {
 // MaxMessages: 1), publishes count messages, and verifies they all come back.
 func runRoundTrip(t *testing.T, topicURL, subURL, blobURL string, count int) {
 	t.Helper()
+
 	ctx := context.Background()
 
 	bucket, err := blob.OpenBucket(ctx, blobURL)
@@ -145,13 +154,14 @@ func runRoundTrip(t *testing.T, topicURL, subURL, blobURL string, count int) {
 // progress every progressInterval messages, then flushes any buffered remainder.
 func publishMessages(t *testing.T, ccTopic ccpubsub.Topic, count int) {
 	t.Helper()
+
 	ctx := context.Background()
 
-	for i := 0; i < count; i++ {
+	for i := range count {
 		body, err := json.Marshal(map[string]any{
 			"foo":       "bar",
 			"timestamp": time.Now().Unix(),
-			"random":    rand.Int64(),
+			"random":    rand.Int64(), //nolint:gosec // G404: filler for the test payload, not a secret
 		})
 		require.NoError(t, err)
 		require.NoError(t, ccTopic.Send(ctx, &claimcheck.Message{Body: body}))
@@ -169,6 +179,7 @@ func publishMessages(t *testing.T, ccTopic ccpubsub.Topic, count int) {
 // messages and verifying each decodes to the expected shape.
 func consumeMessages(t *testing.T, ccSub ccpubsub.Subscription, count int) {
 	t.Helper()
+
 	ctx, cancel := context.WithTimeout(context.Background(), receiveTimeout)
 	defer cancel()
 
@@ -188,12 +199,14 @@ func consumeMessages(t *testing.T, ccSub ccpubsub.Subscription, count int) {
 			}
 			require.NoError(t, json.Unmarshal(m.Body, &payload))
 			require.Equal(t, "bar", payload.Foo)
+
 			received++
 
 			if received%progressInterval == 0 || received == count {
 				t.Logf("reading %d of %d messages", received, count)
 			}
 		}
+
 		batch.Ack()
 	}
 
@@ -204,6 +217,7 @@ func consumeMessages(t *testing.T, ccSub ccpubsub.Subscription, count int) {
 // and returns the topic URL and subscription URL.
 func startRedpanda(t *testing.T) (topicURL, subURL string) {
 	t.Helper()
+
 	ctx := context.Background()
 
 	c, err := redpanda.Run(ctx,
@@ -233,6 +247,7 @@ func createKafkaTopic(t *testing.T, broker, topic string) {
 
 	admin, err := sarama.NewClusterAdmin([]string{broker}, cfg)
 	require.NoError(t, err)
+
 	defer func() { _ = admin.Close() }()
 
 	err = admin.CreateTopic(topic, &sarama.TopicDetail{
@@ -249,6 +264,7 @@ func createKafkaTopic(t *testing.T, broker, topic string) {
 // and returns the topic (exchange) URL and subscription (queue) URL.
 func startRabbitMQ(t *testing.T) (topicURL, subURL string) {
 	t.Helper()
+
 	ctx := context.Background()
 
 	c, err := rabbitmq.Run(ctx,
@@ -272,10 +288,12 @@ func declareRabbitTopology(t *testing.T, amqpURL string) {
 
 	conn, err := amqp091.Dial(amqpURL)
 	require.NoError(t, err)
+
 	defer func() { _ = conn.Close() }()
 
 	ch, err := conn.Channel()
 	require.NoError(t, err)
+
 	defer func() { _ = ch.Close() }()
 
 	require.NoError(t, ch.ExchangeDeclare(resourceName, "fanout", true, false, false, false, nil))
@@ -294,7 +312,7 @@ func startS3(t *testing.T) string {
 
 	const (
 		accessKey = "claimcheck"
-		secretKey = "claimcheck-secret"
+		secretKey = "claimcheck-secret" //nolint:gosec // G101: made-up secret for the in-process fake S3 server
 	)
 
 	srv := httptest.NewServer(gofakes3.New(s3mem.New()).Server())
@@ -320,6 +338,7 @@ func startS3(t *testing.T) string {
 
 func createS3Bucket(t *testing.T, endpoint, accessKey, secretKey string) {
 	t.Helper()
+
 	ctx := context.Background()
 
 	cfg, err := awsconfig.LoadDefaultConfig(ctx,

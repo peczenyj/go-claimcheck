@@ -36,32 +36,29 @@ implementing gocloud's driver interfaces.
 
 ## Building and Running
 
-The project uses [Task](https://taskfile.dev/) for workflow automation. A `Makefile` is also provided as a proxy to `task`.
+The project uses a `Makefile` for workflow automation (`make help` lists the targets).
 
 | Command | Description |
 | :--- | :--- |
-| `task test` | Runs all tests using `gotestsum`. |
-| `task lint` | Executes `golangci-lint` with the project's configuration. |
-| `task consistent` | Checks code-pattern consistency with `go-consistent`. |
-| `task format` | Formats the codebase using `golangci-lint --fix` (includes `gofumpt`, `goimports`, `gci`). |
-| `task tidy` | Runs `go mod tidy` to clean up dependencies. |
-| `task changelog` | Generates `CHANGELOG.md` using `git-cliff`. |
+| `make test` | Runs all tests with the race detector. |
+| `make lint` | Executes `go vet` and `golangci-lint` with the project's configuration. |
+| `make fmt` | Formats the codebase using `golangci-lint fmt` (`gofumpt`, `gci`). |
+| `make tidy` | Runs `go mod tidy` to clean up dependencies. |
+| `make changelog` | Generates `CHANGELOG.md` using `git-cliff`. |
 
 ### Prerequisites
 
 - Go 1.26+
 - `golangci-lint`
-- `go-consistent` (`go install github.com/quasilyte/go-consistent@latest`)
-- `gotestsum` (optional, for formatted output)
-- `task` (Taskfile runner)
+- `make`
 
 ## Development Conventions
 
 ### Coding Style
 
 - Follow standard Go idioms and effective Go practices.
-- **Formatting:** Use `task format` to ensure consistency. The project uses `gofumpt`, `goimports`, and `gci` for imports ordering (Standard -> Default -> Local).
-- **Linting:** Strict linting is enforced via `.golangci.yml`. Always run `task lint` before submitting changes. Key linters include `gocritic`, `revive`, `gocyclo`, and `bodyclose`.
+- **Formatting:** Use `make fmt` to ensure consistency. The project uses `gofumpt`, `goimports`, and `gci` for imports ordering (Standard -> Default -> Local).
+- **Linting:** Strict linting is enforced via `.golangci.yml`. Always run `make lint` before submitting changes. Key linters include `gocritic`, `revive`, `gocyclo`, and `bodyclose`.
 
 ### Testing Practices
 
@@ -75,4 +72,4 @@ The project uses [Task](https://taskfile.dev/) for workflow automation. A `Makef
 
 - Keep the public API clean and consistent with Go CDK patterns.
 - Ensure all new public symbols are documented with Go doc comments.
-- Update `CHANGELOG.md` if making significant changes (use `task changelog`).
+- Update `CHANGELOG.md` if making significant changes (use `make changelog`).

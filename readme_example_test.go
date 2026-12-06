@@ -66,6 +66,7 @@ func Example_coreAPI() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	metadata := cm.ToMetadata(opts.MetadataPrefix) // attach to your pubsub message
 
 	// Consumer: parse the metadata you received, then read the blob back.
@@ -73,10 +74,12 @@ func Example_coreAPI() {
 	if !ok {
 		log.Fatal("not a claim-check message")
 	}
+
 	msgs, err := claimcheck.Read(ctx, bucket, parsed, opts)
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	_ = claimcheck.Delete(ctx, bucket, parsed) // optional cleanup
 
 	fmt.Printf("%s %s", msgs[0].Body, msgs[1].Body)

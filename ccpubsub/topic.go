@@ -3,6 +3,7 @@ package ccpubsub
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"time"
 
@@ -78,12 +79,14 @@ type bufTopic struct {
 func WrapTopic(t *pubsub.Topic, b *blob.Bucket, topts TopicOptions) Topic {
 	opts := topts.Options
 	opts.SetDefaults()
+
 	maxMessages, maxBytes := topts.MaxMessages, topts.MaxBytes
 	// With no flush trigger configured at all, bound the buffer so a zero-config
 	// producer cannot grow it without limit.
 	if maxMessages == 0 && maxBytes == 0 && topts.FlushInterval == 0 {
 		maxBytes = DefaultMaxBytes
 	}
+
 	bt := &bufTopic{
 		topic:        t,
 		bucket:       b,
@@ -94,9 +97,11 @@ func WrapTopic(t *pubsub.Topic, b *blob.Bucket, topts TopicOptions) Topic {
 	}
 	if topts.FlushInterval > 0 {
 		bt.stop = make(chan struct{})
+
 		bt.wg.Add(1)
 		go bt.flushLoop(topts.FlushInterval)
 	}
+
 	return bt
 }
 
@@ -104,12 +109,20 @@ func (t *bufTopic) Send(ctx context.Context, m *claimcheck.Message) error {
 	t.mu.Lock()
 	if t.closed {
 		t.mu.Unlock()
+
 		return ErrTopicClosed
 	}
+
 	if t.opts.MinSize > 0 && len(m.Body) < t.opts.MinSize {
 		t.mu.Unlock()
-		return t.topic.Send(ctx, &pubsub.Message{Body: m.Body, Metadata: m.Metadata})
+
+		if err := t.topic.Send(ctx, &pubsub.Message{Body: m.Body, Metadata: m.Metadata}); err != nil {
+			return fmt.Errorf("ccpubsub: send inline message: %w", err)
+		}
+
+		return nil
 	}
+
 	t.buf = append(t.buf, m)
 	t.bufBytes += len(m.Body)
 	needsFlush := (t.maxMessages > 0 && len(t.buf) >= t.maxMessages) ||
@@ -119,6 +132,7 @@ func (t *bufTopic) Send(ctx context.Context, m *claimcheck.Message) error {
 	if needsFlush {
 		return t.Flush(ctx)
 	}
+
 	return nil
 }
 
@@ -129,8 +143,10 @@ func (t *bufTopic) Flush(ctx context.Context) error {
 	t.mu.Lock()
 	if len(t.buf) == 0 {
 		t.mu.Unlock()
+
 		return nil
 	}
+
 	buf := t.buf
 	t.buf = nil
 	t.bufBytes = 0
@@ -139,20 +155,48 @@ func (t *bufTopic) Flush(ctx context.Context) error {
 	cm, err := claimcheck.Offload(ctx, t.bucket, t.opts, buf)
 	if err != nil {
 		t.restoreBuffer(buf)
-		return err
+
+		return fmt.Errorf("ccpubsub: offload batch: %w", err)
 	}
+
 	if err := t.topic.Send(ctx, &pubsub.Message{Metadata: cm.ToMetadata(t.opts.MetadataPrefix)}); err != nil {
 		err = errors.Join(err, claimcheck.Delete(ctx, t.bucket, cm))
 		t.restoreBuffer(buf)
+
 		return err
 	}
+
 	return nil
+}
+
+func (t *bufTopic) Shutdown(ctx context.Context) error {
+	t.mu.Lock()
+	if t.closed {
+		t.mu.Unlock()
+
+		return nil
+	}
+
+	t.closed = true
+	t.mu.Unlock()
+
+	if t.stop != nil {
+		close(t.stop)
+		t.wg.Wait()
+	}
+
+	flushErr := t.Flush(ctx)
+	shutErr := t.topic.Shutdown(ctx)
+
+	return errors.Join(flushErr, shutErr)
 }
 
 func (t *bufTopic) restoreBuffer(failedBuf []*claimcheck.Message) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
+
 	t.buf = append(failedBuf, t.buf...)
+
 	t.bufBytes = 0
 	for _, m := range t.buf {
 		t.bufBytes += len(m.Body)
@@ -166,13 +210,16 @@ func (t *bufTopic) flushContext() (context.Context, context.CancelFunc) {
 	if t.flushTimeout > 0 {
 		return context.WithTimeout(context.Background(), t.flushTimeout)
 	}
+
 	return context.Background(), func() {}
 }
 
 func (t *bufTopic) flushLoop(interval time.Duration) {
 	defer t.wg.Done()
+
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
+
 	for {
 		select {
 		case <-t.stop:
@@ -180,26 +227,8 @@ func (t *bufTopic) flushLoop(interval time.Duration) {
 		case <-ticker.C:
 			ctx, cancel := t.flushContext()
 			_ = t.Flush(ctx)
+
 			cancel()
 		}
 	}
-}
-
-func (t *bufTopic) Shutdown(ctx context.Context) error {
-	t.mu.Lock()
-	if t.closed {
-		t.mu.Unlock()
-		return nil
-	}
-	t.closed = true
-	t.mu.Unlock()
-
-	if t.stop != nil {
-		close(t.stop)
-		t.wg.Wait()
-	}
-
-	flushErr := t.Flush(ctx)
-	shutErr := t.topic.Shutdown(ctx)
-	return errors.Join(flushErr, shutErr)
 }

@@ -2,6 +2,7 @@ package ccpubsub
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"time"
 
@@ -60,9 +61,16 @@ func (b *Batch) Read(ctx context.Context) ([]*claimcheck.Message, error) {
 			StartTime: start,
 			Duration:  time.Since(start),
 		})
+
 		return msgs, nil
 	}
-	return claimcheck.Read(ctx, b.bucket, b.cm, b.opts)
+
+	msgs, err := claimcheck.Read(ctx, b.bucket, b.cm, b.opts)
+	if err != nil {
+		return nil, fmt.Errorf("ccpubsub: read batch: %w", err)
+	}
+
+	return msgs, nil
 }
 
 // Open returns a streaming decoder over the blob for bounded-memory reads, plus
@@ -76,9 +84,16 @@ func (b *Batch) Open(ctx context.Context) (claimcheck.Decoder, io.Closer, error)
 			bytes:    int64(len(b.inlineBody)),
 			start:    time.Now(),
 		}
+
 		return dec, closer, nil
 	}
-	return claimcheck.Open(ctx, b.bucket, b.cm, b.opts)
+
+	dec, closer, err := claimcheck.Open(ctx, b.bucket, b.cm, b.opts)
+	if err != nil {
+		return nil, nil, fmt.Errorf("ccpubsub: open batch: %w", err)
+	}
+
+	return dec, closer, nil
 }
 
 type inlineDecoder struct {
@@ -90,11 +105,14 @@ func (d *inlineDecoder) Decode(buf []*claimcheck.Message) (int, error) {
 	if d.done {
 		return 0, io.EOF
 	}
+
 	if len(buf) > 0 {
 		buf[0] = d.msg
 		d.done = true
+
 		return 1, nil
 	}
+
 	return 0, nil
 }
 
@@ -117,6 +135,7 @@ func (c *inlineCloser) Close() error {
 			Duration:  time.Since(c.start),
 		})
 	}
+
 	return nil
 }
 
@@ -125,7 +144,12 @@ func (b *Batch) Delete(ctx context.Context) error {
 	if !b.Offloaded() {
 		return nil
 	}
-	return claimcheck.Delete(ctx, b.bucket, b.cm)
+
+	if err := claimcheck.Delete(ctx, b.bucket, b.cm); err != nil {
+		return fmt.Errorf("ccpubsub: delete batch: %w", err)
+	}
+
+	return nil
 }
 
 // Ack acknowledges the whole batch. When the subscription was created with
@@ -136,11 +160,13 @@ func (b *Batch) Ack() {
 	if b.ack != nil {
 		b.ack()
 	}
+
 	if b.ackDeletes {
 		ctx := b.ackContext
 		if ctx == nil {
 			ctx = context.Background()
 		}
+
 		_ = b.Delete(ctx)
 	}
 }
@@ -152,6 +178,7 @@ func (b *Batch) AckAndDelete(ctx context.Context) error {
 	if b.ack != nil {
 		b.ack()
 	}
+
 	return b.Delete(ctx)
 }
 
