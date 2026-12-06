@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.2] - 2026-12-06
+
+### Changed
+
+- Bump `gocloud.dev/pubsub/rabbitpubsub` from 0.45.0 to 0.49.0, in line with the other `gocloud.dev` modules (#90)
+- Bump `github.com/rabbitmq/amqp091-go` from 1.14.0 to 1.17.0 (#90, #105)
+- Bump `github.com/aws/aws-sdk-go-v2` from 1.48.1 to 1.49.0, `config` from 1.33.9 to 1.33.26, `credentials` from 1.21.4 to 1.21.7 and `service/s3` from 1.116.1 to 1.117.1 (#95, #96, #97, #98)
+- Bump `github.com/IBM/sarama` from 1.61.1 to 1.62.0 and `github.com/klauspost/compress` from 1.20.3 to 1.20.4 (#105)
+- Bump the test dependencies `github.com/johannesboyne/gofakes3` from 1.3.0 to 1.4.0 and `github.com/testcontainers/testcontainers-go` (with its RabbitMQ and Redpanda modules) from 0.42.0 to 0.45.0 (#105)
+
 ## [0.8.1] - 2026-12-06
 
 ### Security
@@ -260,6 +270,7 @@ All notable changes to this project will be documented in this file.
 
 - *(linter)* Fix golangci configuration
 
+[0.8.2]: https://github.com/peczenyj/go-claimcheck/compare/v0.8.1..v0.8.2
 [0.8.1]: https://github.com/peczenyj/go-claimcheck/compare/v0.8.0..v0.8.1
 [0.8.0]: https://github.com/peczenyj/go-claimcheck/compare/v0.7.0..v0.8.0
 [0.7.0]: https://github.com/peczenyj/go-claimcheck/compare/v0.6.0..v0.7.0
