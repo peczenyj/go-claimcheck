@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.0] - 2026-12-06
+
+### Changed
+
+- Errors coming from blob stores, pub/sub drivers, serializers and transformers are now wrapped with a prefix naming the operation (for example `ccpubsub: receive: ...`, `claimcheck: delete blob: ...`, `gzip: new reader: ...`). `errors.Is` and `errors.As` keep working; a direct `==` comparison against the inner error no longer matches (#93)
+- `MemSubscription.Receive` on a done context returns `ccpubsub: receive: <ctx.Err()>` instead of the bare context error; test it with `errors.Is` (#93)
+- `GzipTransformer.WrapReader` and `ZstdTransformer.WrapWriter` return a nil interface on error instead of a typed nil pointer (#93)
+- Replace the Taskfile with a Makefile: contributors run `make` targets instead of `task` (#93)
+
 ## [0.7.0] - 2026-11-28
 
 ### Changed
@@ -231,6 +240,7 @@ All notable changes to this project will be documented in this file.
 
 - *(linter)* Fix golangci configuration
 
+[0.8.0]: https://github.com/peczenyj/go-claimcheck/compare/v0.7.0..v0.8.0
 [0.7.0]: https://github.com/peczenyj/go-claimcheck/compare/v0.6.0..v0.7.0
 [0.6.0]: https://github.com/peczenyj/go-claimcheck/compare/v0.5.0..v0.6.0
 [0.5.0]: https://github.com/peczenyj/go-claimcheck/compare/v0.4.0..v0.5.0
