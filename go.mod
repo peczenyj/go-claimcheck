@@ -11,14 +11,14 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/johannesboyne/gofakes3 v1.3.0
 	github.com/klauspost/compress v1.20.3
-	github.com/rabbitmq/amqp091-go v1.14.0
+	github.com/rabbitmq/amqp091-go v1.15.0
 	github.com/stretchr/testify v1.12.1
 	github.com/testcontainers/testcontainers-go v0.42.0
 	github.com/testcontainers/testcontainers-go/modules/rabbitmq v0.42.0
 	github.com/testcontainers/testcontainers-go/modules/redpanda v0.42.0
 	gocloud.dev v0.49.0
 	gocloud.dev/pubsub/kafkapubsub v0.49.0
-	gocloud.dev/pubsub/rabbitpubsub v0.45.0
+	gocloud.dev/pubsub/rabbitpubsub v0.49.0
 )
 
 require (
