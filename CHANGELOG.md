@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.1] - 2026-12-06
+
+### Security
+
+- Bump `github.com/rabbitmq/amqp091-go` from 1.11.0 to 1.14.0, raising the minimum version for downstream modules
+  ([GHSA-33mj-cw25-m34h](https://github.com/advisories/GHSA-33mj-cw25-m34h),
+  [GHSA-c5pq-fr2g-9jpf](https://github.com/advisories/GHSA-c5pq-fr2g-9jpf),
+  [GHSA-j497-x9hr-x34x](https://github.com/advisories/GHSA-j497-x9hr-x34x),
+  [GHSA-27gv-rfvv-22mv](https://github.com/advisories/GHSA-27gv-rfvv-22mv),
+  [GHSA-465g-fh3v-9jw4](https://github.com/advisories/GHSA-465g-fh3v-9jw4),
+  [GHSA-4v58-74mf-rjx3](https://github.com/advisories/GHSA-4v58-74mf-rjx3),
+  [GHSA-6c5v-hqjr-5xxp](https://github.com/advisories/GHSA-6c5v-hqjr-5xxp),
+  [GHSA-r9c8-gcjp-xfwh](https://github.com/advisories/GHSA-r9c8-gcjp-xfwh),
+  [GHSA-rm6m-hrcw-jw33](https://github.com/advisories/GHSA-rm6m-hrcw-jw33),
+  [GHSA-xwwf-m8fg-p9q2](https://github.com/advisories/GHSA-xwwf-m8fg-p9q2),
+  [GHSA-w6r9-248c-frg8](https://github.com/advisories/GHSA-w6r9-248c-frg8)).
+  This module calls the RabbitMQ client directly only in its integration tests; applications reach it through `gocloud.dev/pubsub/rabbitpubsub` (#94)
+- Bump the indirect dependencies `github.com/moby/go-archive` from 0.2.0 to 0.3.0 ([GHSA-hfg8-hc9c-6c3h](https://github.com/advisories/GHSA-hfg8-hc9c-6c3h))
+  and `github.com/moby/sys/user` from 0.4.0 to 0.4.1 ([GHSA-mjcv-p78q-w5fw](https://github.com/advisories/GHSA-mjcv-p78q-w5fw)) (#94)
+
 ## [0.8.0] - 2026-12-06
 
 ### Changed
@@ -240,6 +260,7 @@ All notable changes to this project will be documented in this file.
 
 - *(linter)* Fix golangci configuration
 
+[0.8.1]: https://github.com/peczenyj/go-claimcheck/compare/v0.8.0..v0.8.1
 [0.8.0]: https://github.com/peczenyj/go-claimcheck/compare/v0.7.0..v0.8.0
 [0.7.0]: https://github.com/peczenyj/go-claimcheck/compare/v0.6.0..v0.7.0
 [0.6.0]: https://github.com/peczenyj/go-claimcheck/compare/v0.5.0..v0.6.0
