@@ -10,15 +10,15 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.117.1
 	github.com/google/uuid v1.6.0
 	github.com/johannesboyne/gofakes3 v1.4.0
-	github.com/klauspost/compress v1.20.4
+	github.com/klauspost/compress v1.20.5
 	github.com/rabbitmq/amqp091-go v1.17.0
 	github.com/stretchr/testify v1.12.1
 	github.com/testcontainers/testcontainers-go v0.45.0
 	github.com/testcontainers/testcontainers-go/modules/rabbitmq v0.45.0
 	github.com/testcontainers/testcontainers-go/modules/redpanda v0.45.0
-	gocloud.dev v0.49.0
-	gocloud.dev/pubsub/kafkapubsub v0.49.0
-	gocloud.dev/pubsub/rabbitpubsub v0.49.0
+	gocloud.dev v0.50.0
+	gocloud.dev/pubsub/kafkapubsub v0.50.0
+	gocloud.dev/pubsub/rabbitpubsub v0.50.0
 )
 
 require (
